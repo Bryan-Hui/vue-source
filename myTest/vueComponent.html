@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>举例 Vue.component（src/core/global-api/assets.js）</title>
+  <title></title>
   <style>
     body {
       font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -32,14 +32,14 @@
   </style>
 </head>
 <body>
-  <h1>举例 <code>Vue.component</code></h1>
+  <!-- <h1>举例 <code>Vue.component</code></h1>
   <p>
     对应源码 <code>src/core/global-api/assets.js</code>：<br />
     ① 两个参数且为普通对象时，<code>definition.name</code> 缺省取注册 id，并通过
     <code>this.options._base.extend(definition)</code>（即 <code>Vue.extend</code>）把对象转成子类构造器；<br />
     ② 传入函数（构造器）时原样注册；③ 只传 id 时返回 <code>this.options.components[id]</code>（读取）。
     注册结果挂在 <code>Vue.options.components</code> 上，因此所有实例都能全局使用。
-  </p>
+  </p> -->
 
   <div id="app"></div>
 
@@ -50,7 +50,7 @@
      内部自动 Vue.extend，返回组件构造器；未写 name 时 name 取注册 id */
   Vue.component('hello-comp', {
     data: function () {
-      return { msg: '来自 hello-comp 组件 data 的消息' }
+      return { msg: 'hello-comp 组件 data 的消息' }
     },
     template:
       '<div class="card">' +
@@ -60,17 +60,17 @@
   })
 
   /* ---------- 2. 注册：传 Vue.extend 构造器（原样注册） ---------- */
-  // var ProfileCtor = Vue.extend({
-  //   name: 'UserProfile',
-  //   data: function () {
-  //     return { author: 'Bryan', version: 'Vue 2.6.1' }
-  //   },
-  //   template:
-  //     '<div class="card">' +
-  //       '<h3>user-profile（构造器方式全局注册）</h3>' +
-  //       '<p>作者：{{ author }}，版本：{{ version }}</p>' +
-  //     '</div>'
-  // })
+  var ProfileCtor = Vue.extend({
+    name: 'UserProfile',
+    data: function () {
+      return { author: 'Bryan', version: 'Vue 2.6.1' }
+    },
+    template:
+      '<div class="card">' +
+        '<h3>user-profile（构造器方式全局注册）</h3>' +
+        '<p>作者：{{ author }}，版本：{{ version }}</p>' +
+      '</div>'
+  })
 
   Vue.component('user-profile', ProfileCtor)
 

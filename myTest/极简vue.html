@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<body>
+  <div id="app">
+    <p>{{msg}}</p>
+    <p>{{count}}</p>
+  </div>
+
+<script>
+// 依赖容器：Dep
+class Dep {
+  constructor() {
+    this.subs = []
+  }
+  addSub(watcher) {
+    this.subs.push(watcher)
+  }
+  notify() {
+    this.subs.forEach(w => w.update())
+  }
+}
+Dep.target = null
+
+// Watcher：渲染 watcher
+class Watcher {
+  constructor(vm, fn) {
+    this.vm = vm
+    this.getter = fn
+    this.get()
+  }
+  get() {
+    Dep.target = this
+    this.getter.call(this.vm) // 执行 render，触发 get，收集依赖
+    Dep.target = null
+  }
+  update() {
+    queueWatcher(this)
+  }
+}
+
+// 异步更新队列
+let queue = []
+let waiting = false
+function queueWatcher(watcher) {
+  if (!queue.includes(watcher)) {
+    queue.push(watcher)
+  }
+  if (!waiting) {
+    waiting = true
+    Promise.resolve().then(() => {
+      queue.forEach(w => w.get())
+      queue = []
+      waiting = false
+    })
+  }
+}
+
+// 响应式
+function defineReactive(obj, key, val) {
+  observe(val)
+  const dep = new Dep()
+  Object.defineProperty(obj, key, {
+    get() {
+      if (Dep.target) {
+        dep.addSub(Dep.target)
+      }
+      return val
+    },
+    set(newVal) {
+      if (newVal === val) return
+      val = newVal
+      observe(newVal)
+      dep.notify()
+    }
+  })
+}
+
+function observe(obj) {
+  if (!obj || typeof obj !== 'object') return
+  Object.keys(obj).forEach(k => {
+    defineReactive(obj, k, obj[k])
+  })
+}
+
+// 简易编译：只处理 {{xxx}} 文本插值
+function compile(el, vm) {
+  const childNodes = el.childNodes
+  Array.from(childNodes).forEach(node => {
+    if (node.nodeType === 3) {
+      // 文本节点
+      const reg = /\{\{(.+?)\}\}/g
+      const text = node.textContent
+      if (reg.test(text)) {
+        new Watcher(vm, () => {
+          node.textContent = text.replace(reg, (_, expr) => {
+            return vm[expr.trim()]
+          })
+        })
+      }
+    } else if (node.nodeType === 1) {
+      compile(node, vm)
+    }
+  })
+}
+
+class Vue {
+  constructor(options) {
+    this.$options = options
+    this.$el = document.querySelector(options.el)
+    this._data = options.data()
+
+    // 代理 data 到 vm 实例
+    Object.keys(this._data).forEach(key => {
+      Object.defineProperty(this, key, {
+        get() {
+          return this._data[key]
+        },
+        set(v) {
+          this._data[key] = v
+        }
+      })
+    })
+
+    observe(this._data)
+    compile(this.$el, this)
+  }
+}
+
+// 测试
+const vm = new Vue({
+  el: '#app',
+  data() {
+    return {
+      msg: 'hello vue2 mini',
+      count: 0
+    }
+  }
+})
+
+// 控制台测试：vm.count = 100
+</script>
+</body>
+</html>
