@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>06 computed 与 watch</title>
+  <style>body{font-family:sans-serif;padding:24px}.card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:600px}input{margin:3px}</style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>computed 计算属性（有缓存，看控制台）</h3>
+      姓 <input v-model="firstName" />
+      名 <input v-model="lastName" />
+      <p>fullName = {{ fullName }}</p>
+      <p>重复读 3 次 fullName（依赖不变只计算 1 次，打开控制台）：</p>
+      <p>{{ fullName }} | {{ fullName }} | {{ fullName }}</p>
+      <p>computed setter 演示：<input v-model="fullName" />（输入"张 三"会拆分）</p>
+    </div>
+
+    <div class="card">
+      <h3>watch 侦听器</h3>
+      <p>搜索词：<input v-model="keyword" /></p>
+      <p>watch 触发次数：{{ watchCount }}（模拟防抖搜索看控制台）</p>
+      <p>
+        城市选择：
+        <select v-model="province">
+          <option value="">省</option>
+          <option v-for="p in Object.keys(cityMap)" :key="p">{{ p }}</option>
+        </select>
+        <select v-model="city">
+          <option value="">市</option>
+          <option v-for="c in cityMap[province] || []" :key="c">{{ c }}</option>
+        </select>
+        （watch 省变化时清空市）
+      </p>
+      <p>
+        deep 监听对象：<button @click="obj.a++">obj.a++（{{ obj.a }}）</button>
+        <button @click="obj = { a: 1 }">整体替换 obj</button>
+      </p>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: {
+      firstName: '张',
+      lastName: '三',
+      keyword: '',
+      watchCount: 0,
+      province: '',
+      city: '',
+      cityMap: {
+        广东: ['广州', '深圳', '珠海'],
+        浙江: ['杭州', '宁波', '温州']
+      },
+      obj: { a: 1 }
+    },
+    computed: {
+      fullName: {
+        get() {
+          console.log('[computed] fullName 重新计算')
+          return this.firstName + this.lastName
+        },
+        set(val) {
+          const parts = val.split(/\s+/)
+          this.firstName = parts[0] || ''
+          this.lastName = parts[1] || ''
+        }
+      }
+    },
+    watch: {
+      keyword(newVal, oldVal) {
+        this.watchCount++
+        console.log('[watch] keyword:', oldVal, '->', newVal)
+        clearTimeout(this._t)
+        this._t = setTimeout(() => {
+          console.log('[watch] 模拟发请求搜索:', newVal)
+        }, 400)
+      },
+      province() {
+        this.city = ''
+        console.log('[watch] 省变化，重置市')
+      },
+      obj: {
+        handler(n, o) { console.log('[watch deep] obj 变化', o, '->', n) },
+        deep: true
+      }
+    }
+  })
+  </script>
+</body>
+</html>

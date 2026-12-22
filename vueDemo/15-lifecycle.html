@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>15 生命周期</title>
+  <style>body{font-family:sans-serif;padding:24px}.card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:560px}button{margin:3px}</style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>父组件 count = {{ count }}</h3>
+      <button @click="count++">更新（触发 beforeUpdate/updated）</button>
+      <button @click="show=!show">{{ show ? '销毁子组件' : '创建子组件' }}</button>
+      <button @click="$destroy()">$destroy 根实例（此后不再响应式）</button>
+      <child-demo v-if="show" :mark="count"></child-demo>
+    </div>
+    <p>看控制台：挂载顺序 父beforeCreate→父created→父beforeMount→子...→子mounted→父mounted</p>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  Vue.component('child-demo', {
+    props: ['mark'],
+    template: '<div style="border:1px dashed #999;padding:8px;margin-top:8px">子组件 mark={{ mark }}</div>',
+    beforeCreate() {
+      console.log('  [子] beforeCreate：data/props 不可用', this.$options.propsData)
+    },
+    created() {
+      console.log('  [子] created：props/data 可用，DOM 不存在，props.mark =', this.mark)
+    },
+    beforeMount() { console.log('  [子] beforeMount') },
+    mounted() {
+      console.log('  [子] mounted：$el 已挂载 =', this.$el.nodeName)
+      this.timer = setInterval(() => console.log('  [子] 定时器在跑'), 5000)
+    },
+    beforeUpdate() { console.log('  [子] beforeUpdate：props.mark 将变为', this.mark) },
+    updated() { console.log('  [子] updated') },
+    beforeDestroy() {
+      console.log('  [子] beforeDestroy：清理定时器前 isDestroyed =', this._isDestroyed)
+      clearInterval(this.timer)
+    },
+    destroyed() { console.log('  [子] destroyed：实例已销毁') }
+  })
+
+  new Vue({
+    el: '#app',
+    data: { count: 0, show: true },
+    beforeCreate() { console.log('[父] beforeCreate') },
+    created() { console.log('[父] created') },
+    beforeMount() { console.log('[父] beforeMount') },
+    mounted() { console.log('[父] mounted（子 mounted 先于父）') },
+    beforeUpdate() { console.log('[父] beforeUpdate') },
+    updated() { console.log('[父] updated（子 updated 先于父）') },
+    beforeDestroy() { console.log('[父] beforeDestroy') },
+    destroyed() { console.log('[父] destroyed') }
+  })
+  </script>
+</body>
+</html>

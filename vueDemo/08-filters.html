@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>08 过滤器 filter</title>
+  <style>body{font-family:sans-serif;padding:24px}input{margin:4px}</style>
+</head>
+<body>
+  <div id="app">
+    <h3>过滤器（Vue2 特性，Vue3 已移除）</h3>
+    <p>价格：{{ price | currency('¥') }}</p>
+    <p>多参数过滤器：{{ 3.14159 | fixed(2) }}</p>
+    <p>链式过滤器：{{ msg | uppercase | truncate(5) }}</p>
+    <p>可用于 v-bind：<a :href="url | addHttps">链接</a></p>
+    <p>
+      输入数字：<input v-model.number="price" type="number" />
+    </p>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: {
+      price: 1234.5,
+      msg: 'hello world filter',
+      url: 'www.baidu.com'
+    },
+    filters: {
+      currency(value, symbol) {
+        return symbol + Number(value || 0).toFixed(2)
+      },
+      fixed(value, n) {
+        return Number(value).toFixed(n)
+      },
+      uppercase(value) {
+        return String(value).toUpperCase()
+      },
+      truncate(value, n) {
+        return value.length > n ? value.slice(0, n) + '...' : value
+      },
+      addHttps(value) {
+        return /^https?:\/\//.test(value) ? value : 'https://' + value
+      }
+    }
+  })
+  </script>
+</body>
+</html>

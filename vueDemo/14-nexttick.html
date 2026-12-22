@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>14 nextTick 与异步更新队列</title>
+  <style>body{font-family:sans-serif;padding:24px}.card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:600px}button{margin:3px}</style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3 ref="title">{{ msg }}</h3>
+      <button @click="testNextTick">改 msg 后对比 同步 / $nextTick 读到的 DOM</button>
+    </div>
+
+    <div class="card">
+      <h3>同一 tick 内多次改数据，watcher 只渲染一次（看控制台 beforeUpdate/updated 各 1 次）</h3>
+      <p>count = {{ count }}</p>
+      <button @click="batchUpdate">连续执行 count++ 1000 次</button>
+    </div>
+
+    <div class="card">
+      <h3>Vue.nextTick 全局调用（Promise 风格）</h3>
+      <button @click="globalTick">await Vue.nextTick()</button>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: { msg: '旧内容', count: 0 },
+    beforeUpdate() { console.log('beforeUpdate') },
+    updated() { console.log('updated') },
+    methods: {
+      testNextTick() {
+        this.msg = '新内容 ' + Date.now()
+        // 此时 DOM 还没更新
+        console.log('同步读取 DOM:', this.$refs.title.textContent)
+        this.$nextTick(() => {
+          // DOM 已更新
+          console.log('$nextTick 读取 DOM:', this.$refs.title.textContent)
+        })
+      },
+      batchUpdate() {
+        for (let i = 0; i < 1000; i++) this.count++
+        console.log('循环结束，最终 count =', this.count, '，但只触发一次页面更新')
+      },
+      async globalTick() {
+        this.msg = 'async/await 改的'
+        await Vue.nextTick()
+        console.log('await 后 DOM =', this.$refs.title.textContent)
+      }
+    }
+  })
+  </script>
+</body>
+</html>

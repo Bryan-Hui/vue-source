@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>20 函数式组件与 render 函数</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .tag{display:inline-block;padding:2px 10px;border-radius:10px;margin:3px;font-size:13px;color:#fff}
+    .card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:600px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>① 函数式组件 functional：无 this、无状态、无生命周期，渲染开销低</h3>
+      <smart-tag type="success">成功</smart-tag>
+      <smart-tag type="warning">警告</smart-tag>
+      <smart-tag type="danger">错误</smart-tag>
+      <p>v-on="$listeners" 透传事件：
+        <smart-tag type="primary" @click="onTagClick">点我</smart-tag>
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>② 组件直接写 render（不用模板），h = createElement</h3>
+      <anchor level="2" href="https://cn.vuejs.org">Vue2 文档（render 生成）</anchor>
+    </div>
+
+    <div class="card">
+      <h3>③ render 中用 slots() 分发默认插槽</h3>
+      <panel>
+        <p>插槽段落 1</p>
+        <p>插槽段落 2</p>
+      </panel>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  // ① 函数式组件：第二参数 context 含 props/children/slots/data/listeners
+  Vue.component('smart-tag', {
+    functional: true,
+    props: { type: { type: String, default: 'primary' } },
+    render(h, ctx) {
+      const colors = {
+        success: '#1a7f37', warning: '#e0a800', danger: '#dc3545', primary: '#4a90d9'
+      }
+      return h('span', {
+        class: 'tag',
+        style: { background: colors[ctx.props.type] || colors.primary },
+        on: ctx.listeners // 透传事件
+      }, ctx.children)
+    }
+  })
+
+  // ② render 组件
+  Vue.component('anchor', {
+    props: { level: String, href: String },
+    render(h) {
+      return h('h' + this.level, [
+        h('a', { attrs: { href: this.href, target: '_blank' } }, this.$slots.default)
+      ])
+    }
+  })
+
+  // ③ 函数式 panel
+  Vue.component('panel', {
+    functional: true,
+    render(h, ctx) {
+      return h('div', {
+        style: { border: '1px dashed #999', padding: '8px', background: '#fafafa' }
+      }, ctx.slots().default)
+    }
+  })
+
+  new Vue({
+    el: '#app',
+    methods: {
+      onTagClick() { console.log('函数式组件事件透传成功') }
+    }
+  })
+  </script>
+</body>
+</html>

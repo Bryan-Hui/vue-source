@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>17 $refs / $attrs / $listeners</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .wrap{border:1px dashed #4a90d9;border-radius:6px;padding:10px;background:#f4f9ff;max-width:600px}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>$refs：拿 DOM 元素 / 组件实例</h3>
+    <input ref="myInput" value="点按钮聚焦我" />
+    <button @click="focusInput">聚焦 input</button>
+    <child-box ref="child" title="已声明 prop" data-id="123" data-role="admin" @custom="onCustom"></child-box>
+    <button @click="callChild">调子组件方法</button>
+
+    <h3>$attrs 透传：孙组件 v-bind="$attrs"</h3>
+    <grand-parent data-level="深层透传属性" data-token="abc"></grand-parent>
+  </div>
+
+  <script src="../dist/vue.js"></script>
+  <script>
+  // 中间层完全不关心透传的属性
+  Vue.component('grand-parent', {
+    props: [],
+    inheritAttrs: false,
+    template:
+      '<div class="wrap">中间层（不声明 props）<grand-child v-bind="$attrs"></grand-child></div>',
+    components: {
+      'grand-child': {
+        props: [],
+        inheritAttrs: false,
+        template:
+          '<div class="wrap">孙子组件 $attrs：' +
+          'level={{ $attrs[\'data-level\'] }}，token={{ $attrs[\'data-token\'] }}</div>'
+      }
+    }
+  })
+
+  Vue.component('child-box', {
+    props: { title: String },
+    inheritAttrs: false, // 禁止 data-id/data-role 自动落到根 DOM 上
+    template:
+      '<div class="wrap">' +
+        '<p>props.title = {{ title }}</p>' +
+        '<p>$attrs（未声明 props 的属性）= {{ $attrs }}</p>' +
+        '<button @click="emitCustom">$listeners.custom 是否存在：{{ $listeners.custom ? \'是\' : \'否\' }}</button>' +
+      '</div>',
+    methods: {
+      emitCustom() { this.$emit('custom', '来自子组件') },
+      doSomething(x) { console.log('[child] 方法被父组件调用，参数:', x) }
+    }
+  })
+
+  new Vue({
+    el: '#app',
+    methods: {
+      focusInput() {
+        this.$refs.myInput.focus()
+        console.log('$refs.myInput =', this.$refs.myInput.tagName)
+      },
+      callChild() {
+        this.$refs.child.doSomething('hello')
+      },
+      onCustom(payload) {
+        console.log('父组件收到 custom:', payload)
+      }
+    }
+  })
+  </script>
+</body>
+</html>

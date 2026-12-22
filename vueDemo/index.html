@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vue 2.6.1 核心功能小案例集</title>
+  <style>
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      margin: 0;
+      padding: 32px;
+      background: #f5f5f7;
+      color: #222;
+    }
+    h1 { font-size: 24px; }
+    .tip {
+      background: #fff8e1; border: 1px solid #ffe082; border-radius: 6px;
+      padding: 10px 14px; max-width: 820px; font-size: 14px; line-height: 1.7;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+      max-width: 980px;
+      margin-top: 20px;
+    }
+    a.card {
+      display: block;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 14px 16px;
+      text-decoration: none;
+      color: #1a4f8b;
+      transition: box-shadow .15s, transform .15s;
+    }
+    a.card:hover {
+      box-shadow: 0 4px 14px rgba(0,0,0,.1);
+      transform: translateY(-2px);
+    }
+    .no { font-weight: bold; color: #888; margin-right: 6px; }
+    .desc { color: #666; font-size: 13px; margin-top: 6px; line-height: 1.5; }
+    code { background: #eef; padding: 0 5px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Vue 2.6.1 核心功能小案例集</h1>
+  <p class="tip">
+    每个文件独立可运行，直接双击打开（基于 <code>../dist/vue.js</code> 带编译器的 UMD 开发版）。<br/>
+    建议打开浏览器控制台（F12）观察日志，对照 <code>src/core</code> 源码打断点调试。
+  </p>
+  <div class="grid">
+    <a class="card" href="01-interpolation.html">
+      <span class="no">01</span>插值与表达式
+      <div class="desc">{{ }}、v-text、v-html、v-once、:attr、JS 表达式</div>
+    </a>
+    <a class="card" href="02-conditional-list.html">
+      <span class="no">02</span>条件渲染与列表渲染
+      <div class="desc">v-if/v-else-if/v-else、v-show、v-for 数组/对象/数字、key</div>
+    </a>
+    <a class="card" href="03-vmodel.html">
+      <span class="no">03</span>v-model 与修饰符
+      <div class="desc">.lazy/.number/.trim，复选/单选/下拉多选</div>
+    </a>
+    <a class="card" href="04-events.html">
+      <span class="no">04</span>事件处理与修饰符
+      <div class="desc">.stop/.prevent/.self/.once、按键修饰符、$event 传参</div>
+    </a>
+    <a class="card" href="05-class-style.html">
+      <span class="no">05</span>class 与 style 绑定
+      <div class="desc">对象/数组语法、混用、内联 style 对象数组</div>
+    </a>
+    <a class="card" href="06-computed-watch.html">
+      <span class="no">06</span>computed 与 watch
+      <div class="desc">缓存验证、get/set、watch 新旧值/deep/防抖联动</div>
+    </a>
+    <a class="card" href="07-reactivity-set.html">
+      <span class="no">07</span>响应式：$set / $delete
+      <div class="desc">Object.defineProperty 限制、数组变异方法、$forceUpdate</div>
+    </a>
+    <a class="card" href="08-filters.html">
+      <span class="no">08</span>过滤器 filter
+      <div class="desc">管道、多参数、链式调用、v-bind 中使用</div>
+    </a>
+    <a class="card" href="09-component-props-emit.html">
+      <span class="no">09</span>组件 props / $emit
+      <div class="desc">props 校验、自定义事件、.sync、组件 v-model、model 选项</div>
+    </a>
+    <a class="card" href="10-slots.html">
+      <span class="no">10</span>插槽 slot
+      <div class="desc">默认插槽、具名插槽、作用域插槽、后备内容、解构写法</div>
+    </a>
+    <a class="card" href="11-provide-inject.html">
+      <span class="no">11</span>provide / inject
+      <div class="desc">跨层级依赖注入、对象引用响应式特性</div>
+    </a>
+    <a class="card" href="12-keep-alive-dynamic.html">
+      <span class="no">12</span>动态组件与 keep-alive
+      <div class="desc">&lt;component :is&gt;、include、max/LRU、activated/deactivated</div>
+    </a>
+    <a class="card" href="13-custom-directive.html">
+      <span class="no">13</span>自定义指令
+      <div class="desc">bind/inserted/update/componentUpdated/unbind 五钩子、arg/modifiers</div>
+    </a>
+    <a class="card" href="14-nexttick.html">
+      <span class="no">14</span>$nextTick 与异步队列
+      <div class="desc">DOM 异步更新验证、同 tick 批量合并、async/await</div>
+    </a>
+    <a class="card" href="15-lifecycle.html">
+      <span class="no">15</span>生命周期
+      <div class="desc">父子 8 钩子执行顺序、$destroy、定时器清理时机</div>
+    </a>
+    <a class="card" href="16-extend-mixin.html">
+      <span class="no">16</span>Vue.extend 与 mixin
+      <div class="desc">子类构造器手动挂载、局部/全局 mixin、选项合并策略</div>
+    </a>
+    <a class="card" href="17-refs-attrs-listeners.html">
+      <span class="no">17</span>$refs / $attrs / $listeners
+      <div class="desc">DOM 与组件实例引用、inheritAttrs、多层属性透传</div>
+    </a>
+    <a class="card" href="18-event-bus.html">
+      <span class="no">18</span>事件总线 EventBus
+      <div class="desc">new Vue() 中央总线、$on/$once/$off、跨组件通信与解绑</div>
+    </a>
+    <a class="card" href="19-transition.html">
+      <span class="no">19</span>transition 过渡动画
+      <div class="desc">6 个 class、JS 钩子、transition-group 列表位移动画</div>
+    </a>
+    <a class="card" href="20-functional-render.html">
+      <span class="no">20</span>函数式组件与 render
+      <div class="desc">functional、context 参数、h(createElement)、slots/listeners 透传</div>
+    </a>
+  </div>
+</body>
+</html>

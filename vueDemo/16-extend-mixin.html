@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>16 Vue.extend 与 mixin 合并策略</title>
+  <style>body{font-family:sans-serif;padding:24px}.card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:600px}button{margin:3px}</style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>① Vue.extend：返回子类构造器，可手动 $mount</h3>
+      <button @click="mountCtor">new Profile().$mount() 后插入页面</button>
+      <div id="mount-here"></div>
+    </div>
+
+    <div class="card">
+      <h3>② mixin 合并：钩子都执行（mixin 先），methods/data 组件优先</h3>
+      <p>{{ hello() }} | data 来源：{{ source }}（组件自己的 data 覆盖 mixin）</p>
+      <p>mixin 提供的字段：{{ mixinField }}</p>
+      <button @click="mixinMethod">调用 mixin 方法（看控制台）</button>
+    </div>
+
+    <div class="card">
+      <h3>③ 全局 mixin：影响之后所有实例（慎用）</h3>
+      <p>每个组件 created 都会打印 [global mixin]（看控制台）</p>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  // ② 局部 mixin
+  const myMixin = {
+    data() {
+      return { source: 'mixin', mixinField: '只在 mixin 里' }
+    },
+    created() {
+      console.log('[mixin] created 先执行')
+    },
+    methods: {
+      mixinMethod() { console.log('[mixin] mixinMethod 被调用') },
+      hello() { return 'mixin hello' }
+    }
+  }
+
+  // ③ 全局 mixin
+  Vue.mixin({
+    created() {
+      // 根实例和所有组件都会执行
+      console.log('[global mixin] created:', this.$options.name || '(未命名)')
+    }
+  })
+
+  // ① Vue.extend
+  const Profile = Vue.extend({
+    name: 'Profile',
+    template: '<p style="color:#1a7f37">Vue.extend 创建的子类实例，name={{ name }}</p>',
+    data() { return { name: 'Bryan' } }
+  })
+
+  new Vue({
+    el: '#app',
+    name: 'Root',
+    mixins: [myMixin],
+    data: {
+      source: 'component' // 同名覆盖 mixin
+    },
+    methods: {
+      mountCtor() {
+        const instance = new Profile()
+        instance.$mount() // 不传 el，返回实例，$el 可用
+        document.getElementById('mount-here').appendChild(instance.$el)
+      },
+      hello() { return 'component hello（覆盖 mixin 同名方法）' }
+    }
+  })
+  </script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>04 事件处理与修饰符</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .outer{padding:20px;background:#f4f9ff;border:1px solid #4a90d9;border-radius:6px;max-width:560px}
+    .inner{padding:14px;background:#fff;border:1px dashed #999;margin-top:10px}
+    button{margin:3px;padding:4px 10px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>打开控制台点击各区域观察事件冒泡</h3>
+    <div class="outer" @click.self="say('外层 .self：只有点自己才触发')">
+      外层（@click.self）
+      <div class="inner" @click="say('内层：事件冒泡到达')">
+        内层（普通 @click，会冒泡）
+        <button @click="say('普通按钮：继续冒泡')">普通按钮</button>
+        <button @click.stop="say('.stop 按钮：阻止冒泡')">.stop 按钮</button>
+      </div>
+    </div>
+
+    <p style="margin-top:16px">
+      <button @click.once="onceCount++">.once 按钮（只生效一次）点击次数：{{ onceCount }}</button>
+    </p>
+    <p>
+      <a href="https://www.baidu.com" @click.prevent="say('.prevent 阻止默认跳转')">.prevent 链接（不跳转）</a>
+    </p>
+    <p>
+      修饰键：
+      <input @keyup.enter="onEnter" placeholder="回车触发 .enter" />
+      <input @keyup.alt.67="onAltC" placeholder="Alt+C 触发" style="margin-left:8px" />
+    </p>
+    <p>
+      <button @click="greet('参数', $event)">方法传参 + $event</button>
+    </p>
+    <p>
+      内联多语句：<button @click="count++; say('自增后 count=' + count)">count++ 并提示（{{ count }}）</button>
+    </p>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: { onceCount: 0, count: 0 },
+    methods: {
+      say(msg) { console.log('[event]', msg) },
+      onEnter() { console.log('[keyup] 按下回车') },
+      onAltC() { console.log('[keyup] 按下 Alt+C') },
+      greet(who, e) {
+        console.log('[event] hello', who, '事件类型:', e.type)
+      }
+    }
+  })
+  </script>
+</body>
+</html>

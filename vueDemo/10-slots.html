@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>10 插槽 slot：默认/具名/作用域</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .layout{border:1px solid #888;border-radius:8px;max-width:560px;margin:10px 0}
+    .header{background:#d1ecf1;padding:8px}
+    .body{padding:12px}
+    .footer{background:#f8d7da;padding:8px}
+    .item{border-bottom:1px dashed #ccc;padding:4px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>默认插槽 + 具名插槽</h3>
+    <my-layout>
+      <template v-slot:header>
+        <b>自定义头部（具名 header）</b>
+      </template>
+      <p>这里是默认插槽内容 1</p>
+      <p>这里是默认插槽内容 2</p>
+      <template #footer>
+        <em>自定义底部（#footer 缩写）</em>
+      </template>
+    </my-layout>
+
+    <h3>作用域插槽：子组件把数据传回父组件渲染</h3>
+    <name-list :items="users">
+      <template v-slot:item="slotProps">
+        <span style="color:#1a7f37">★ {{ slotProps.row.name }}（第 {{ slotProps.index + 1 }} 行）</span>
+      </template>
+    </name-list>
+
+    <h3>解构写法 + 后备内容</h3>
+    <name-list :items="users">
+      <template #item="{ row, index }">
+        <span style="color:#d63384">{{ index }} -> {{ row.name.toUpperCase() }}</span>
+      </template>
+      <!-- 没有传默认插槽时显示后备内容 -->
+    </name-list>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  Vue.component('my-layout', {
+    template:
+      '<div class="layout">' +
+        '<div class="header"><slot name="header">默认头部（后备内容）</slot></div>' +
+        '<div class="body"><slot>默认主体（没传内容时显示我）</slot></div>' +
+        '<div class="footer"><slot name="footer">默认底部</slot></div>' +
+      '</div>'
+  })
+
+  Vue.component('name-list', {
+    props: { items: Array },
+    template:
+      '<div class="layout">' +
+        '<div class="item" v-for="(row, index) in items" :key="row.id">' +
+          '<slot name="item" :row="row" :index="index">{{ row.name }}（后备渲染）</slot>' +
+        '</div>' +
+      '</div>'
+  })
+
+  new Vue({
+    el: '#app',
+    data: {
+      users: [
+        { id: 1, name: 'alice' },
+        { id: 2, name: 'bob' },
+        { id: 3, name: 'carol' }
+      ]
+    }
+  })
+  </script>
+</body>
+</html>

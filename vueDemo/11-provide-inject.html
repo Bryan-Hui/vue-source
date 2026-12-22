@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>11 provide / inject 跨层级传值</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .level{border:1px solid #aaa;border-radius:6px;padding:10px;margin:8px 0}
+    .l1{background:#e7f5ff}.l2{background:#fff4e6}.l3{background:#ebfbee}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>祖先 provide，任意深层后代 inject（props 逐层透传的替代方案）</h3>
+    <div class="level l1">
+      根组件：theme = {{ theme }}，user.name = {{ user.name }}
+      <button @click="theme = theme === 'dark' ? 'light' : 'dark'">切换 theme 字符串（响应式）</button>
+      <button @click="user.name = '被根组件改了'">改 user.name（对象引用，响应式）</button>
+      <level-b></level-b>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  // 第二层（不接收任何 props，仅为展示跨层）
+  Vue.component('level-b', {
+    template:
+      '<div class="level l2">第二层组件（没有 props）<level-c></level-c></div>',
+    components: {
+      'level-c': {
+        template:
+          '<div class="level l3">' +
+            '第三层（孙子）直接 inject：theme = {{ theme }}，user = {{ user.name }}' +
+          '</div>',
+        inject: ['theme', 'user']
+      }
+    }
+  })
+
+  new Vue({
+    el: '#app',
+    data: {
+      theme: 'dark',
+      user: { name: '张三' }
+    },
+    // 函数形式返回；传对象引用后，对象内部属性变化后代可响应
+    provide() {
+      return {
+        theme: this.theme, // 注意：原始值注入默认非响应式（演示用，点击切换不会同步到孙）
+        user: this.user    // 对象引用：属性变化是响应式的
+      }
+    }
+  })
+  </script>
+</body>
+</html>

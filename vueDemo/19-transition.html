@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>19 transition 过渡动画</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .box{padding:20px;background:#1a7f37;color:#fff;border-radius:6px;width:200px;margin:10px 0}
+
+    /* ① 单元素 class 过渡 */
+    .fade-enter-active, .fade-leave-active { transition: opacity .4s; }
+    .fade-enter, .fade-leave-to { opacity: 0; }
+
+    /* ② 自定义类名（配合 animate.css 思路，这里手写 zoom） */
+    .zoom-enter-active, .zoom-leave-active { transition: all .35s ease; }
+    .zoom-enter, .zoom-leave-to { transform: scale(.3); opacity: 0; }
+
+    /* ③ 列表过渡 */
+    .list-enter-active, .list-leave-active { transition: all .4s; }
+    .list-enter, .list-leave-to { opacity: 0; transform: translateX(30px); }
+    .list-leave-active { position: absolute; }
+    .list-move { transition: transform .4s; }
+    ul{position:relative;list-style:none;padding:0;max-width:260px}
+    li{background:#e7f5ff;margin:4px 0;padding:8px;border-radius:4px}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>① 单元素淡入淡出</h3>
+    <button @click="show1 = !show1">切换</button>
+    <transition name="fade">
+      <div class="box" v-if="show1">fade 内容</div>
+    </transition>
+
+    <h3>② 自定义过渡类名 + 钩子（控制台看钩子顺序）</h3>
+    <button @click="show2 = !show2">切换</button>
+    <transition
+      name="zoom"
+      @before-enter="onHook('before-enter')"
+      @enter="onHook('enter')"
+      @after-enter="onHook('after-enter')"
+      @before-leave="onHook('before-leave')"
+      @leave="onHook('leave')"
+      @after-leave="onHook('after-leave')">
+      <div class="box" v-if="show2" style="background:#d63384">zoom 内容</div>
+    </transition>
+
+    <h3>③ transition-group 列表增删动画（key 必填）</h3>
+    <button @click="add">随机位置插入</button>
+    <button @click="remove">删除随机一项</button>
+    <transition-group name="list" tag="ul">
+      <li v-for="item in items" :key="item.id">{{ item.name }}</li>
+    </transition-group>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: {
+      show1: true,
+      show2: true,
+      uid: 3,
+      items: [
+        { id: 1, name: '第一项' },
+        { id: 2, name: '第二项' }
+      ]
+    },
+    methods: {
+      onHook(name) { console.log('[transition hook]', name) },
+      randomName() { return '第' + (this.uid) + '项' },
+      add() {
+        const item = { id: this.uid++, name: this.randomName() }
+        const i = Math.floor(Math.random() * (this.items.length + 1))
+        this.items.splice(i, 0, item)
+      },
+      remove() {
+        if (!this.items.length) return
+        const i = Math.floor(Math.random() * this.items.length)
+        this.items.splice(i, 1)
+      }
+    }
+  })
+  </script>
+</body>
+</html>

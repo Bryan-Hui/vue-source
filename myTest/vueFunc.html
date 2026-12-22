@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vue2 核心功能调试</title>
+  <style>
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: #f5f5f7;
+      color: #222;
+    }
+    .card {
+      border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px;
+      margin-bottom: 12px; background: #fff; max-width: 720px;
+    }
+    .sub {
+      border: 1px dashed #4a90d9; border-radius: 6px;
+      padding: 8px 12px; margin-top: 8px; background: #f4f9ff;
+    }
+    button { margin: 4px 6px 4px 0; padding: 4px 10px; cursor: pointer; }
+    input { margin: 0 4px; padding: 3px 6px; }
+    .base { padding: 4px 8px; border-radius: 4px; }
+    .active { background: #e6ffed; color: #1a7f37; }
+    .error { border: 1px solid red; }
+    .box { padding: 8px; background: #fafafa; border-radius: 6px; }
+    .func-tag { color: #9b59b6; }
+    .fade-enter-active, .fade-leave-active { transition: opacity .3s; }
+    .fade-enter, .fade-leave-to { opacity: 0; }
+  </style>
+</head>
+<body>
+  <!-- 模板直接写在挂载点内（in-DOM template），由带编译器的 dist/vue.js 编译 -->
+  <div id="app">
+    <h2>Vue 2 核心功能调试 Demo（看控制台 + 页面）</h2>
+
+    <!-- 1. 插值 / v-text / v-html / 过滤器 -->
+    <section class="card">
+      <h3>1. 插值与过滤器 | {{ price | currency('¥') }}</h3>
+      <p>message: {{ message }}</p>
+      <p v-text="'v-text: ' + message"></p>
+      <p v-html="rawHtml"></p>
+    </section>
+
+    <!-- 2. 指令：内置 + 自定义 -->
+    <section class="card">
+      <h3>2. 指令</h3>
+      <p>
+        <input v-model="inputText" v-focus placeholder="自动聚焦（自定义指令 v-focus）" />
+        <span v-permission="'admin'">v-permission 有 admin 权限可见</span>
+        <span v-permission="'guest'">guest 不应显示</span>
+      </p>
+      <p v-if="show">v-if=true</p>
+      <template v-else>v-else 分支</template>
+      <p v-show="show" style="color:#999">v-show（始终渲染，display:none）</p>
+      <button @click="show = !show">切换 v-if/v-show</button>
+    </section>
+
+    <!-- 3. v-model 修饰符 -->
+    <section class="card">
+      <h3>3. v-model 与修饰符</h3>
+      <p><input v-model.lazy="lazyVal" /> .lazy：{{ lazyVal }}（change 时同步）</p>
+      <p><input v-model.number="numVal" /> .number：{{ numVal }} 类型={{ typeof numVal }}</p>
+      <p><input v-model.trim="trimVal" /> .trim：[{{ trimVal }}]</p>
+      <p>
+        <label><input type="checkbox" v-model="checkedNames" value="A" />A</label>
+        <label><input type="checkbox" v-model="checkedNames" value="B" />B</label>
+        多选：{{ checkedNames }}
+      </p>
+      <p>
+        <label v-for="o in opts" :key="o">
+          <input type="radio" v-model="picked" :value="o" />{{ o }}
+        </label>
+        单选：{{ picked }}
+      </p>
+    </section>
+
+    <!-- 4. 事件与修饰符 -->
+    <section class="card" @click.self="onSectionClick">
+      <h3>4. 事件（点击内外层看冒泡 / .self / .stop）</h3>
+      <div class="box" @click="onBoxClick('外层')">
+        外层（.self 只在点 section 本身触发）
+        <button @click="onBoxClick('普通按钮')">普通（冒泡到外层）</button>
+        <button @click.stop="onBoxClick('.stop 按钮')">.stop（不冒泡）</button>
+        <button @click.once="onceCount++">.once 已点 {{ onceCount }} 次</button>
+      </div>
+      <button @click.right.prevent @contextmenu.prevent="onRightClick">右键我（.prevent）</button>
+    </section>
+
+    <!-- 5. 列表 / key / 数组与 $set -->
+    <section class="card">
+      <h3>5. v-for 与响应式 API</h3>
+      <ul>
+        <li v-for="(item, i) in list" :key="item.id">
+          {{ i }} - {{ item.name }}
+          <button @click="item.name += '!'">改属性（响应式）</button>
+        </li>
+      </ul>
+      <button @click="unshiftItem">头部插入（验证 key 复用）</button>
+      <button @click="addItemAge">Vue.set 给 item 新增 age 属性</button>
+      <button @click="deleteFirst">Vue.delete 删除第一项</button>
+      <p>user 对象：{{ user }}</p>
+      <button @click="addUserAge">直接 this.user.age=18（非响应式，对比）</button>
+      <button @click="setUserAge">this.$set(user,'age',18)（响应式）</button>
+    </section>
+
+    <!-- 6. computed / watch / methods -->
+    <section class="card">
+      <h3>6. computed 与 watch</h3>
+      <p>a = <input v-model.number="a" />，b = <input v-model.number="b" /></p>
+      <p>computed a+b = {{ sum }}（有缓存，看控制台只在依赖变时重算）</p>
+      <p>reversedMessage = {{ reversedMessage }}</p>
+      <button @click="a++">a++ 触发 watch</button>
+      <p>watch.a 触发次数：{{ watchCount }}</p>
+    </section>
+
+    <!-- 7. class / style 绑定 -->
+    <section class="card">
+      <h3>7. class / style</h3>
+      <p :class="{ active: isActive, error: isError }" class="base">对象语法 class</p>
+      <p :class="['base', isActive ? 'active' : '']">数组语法 class</p>
+      <p :style="{ color: fontColor, fontSize: fontPx + 'px' }">内联 style 绑定</p>
+      <button @click="isActive = !isActive">toggle active</button>
+    </section>
+
+    <!-- 8. props / $emit / .sync / v-model on component -->
+    <section class="card">
+      <h3>8. 子组件通信</h3>
+      <child-demo
+        ref="child"
+        data-extra="透传属性 extraValue"
+        :title="'来自父组件的 prop'"
+        :initial-count="count"
+        @change-count="onChildChange"
+        :sync-title.sync="syncedTitle"
+        v-model="modelValue"
+      ></child-demo>
+      <p>父组件 count={{ count }}，v-model 值={{ modelValue }}，sync 标题={{ syncedTitle }}</p>
+      <button @click="callChildMethod">$refs 调子组件方法</button>
+    </section>
+
+    <!-- 9. 插槽：默认/具名/作用域插槽 -->
+    <section class="card">
+      <h3>9. 插槽</h3>
+      <slot-demo>
+        <p>默认插槽内容</p>
+        <template v-slot:header="slotProps">
+          <strong>具名插槽 header，子组件数据：{{ slotProps.title }}</strong>
+        </template>
+        <template #footer="slotProps">
+          <em>作用域插槽 footer，收到 {{ slotProps.value }}</em>
+        </template>
+      </slot-demo>
+    </section>
+
+    <!-- 10. provide / inject -->
+    <section class="card">
+      <h3>10. provide / inject</h3>
+      <inject-demo></inject-demo>
+    </section>
+
+    <!-- 11. 动态组件 + keep-alive -->
+    <section class="card">
+      <h3>11. 动态组件 &amp; keep-alive（切 tab 看 activated/deactivated）</h3>
+      <button @click="tab = 'tab-a'">TabA</button>
+      <button @click="tab = 'tab-b'">TabB</button>
+      <keep-alive include="TabA">
+        <component :is="tab"></component>
+      </keep-alive>
+    </section>
+
+    <!-- 12. transition 过渡 -->
+    <section class="card">
+      <h3>12. transition</h3>
+      <button @click="showTip = !showTip">切换过渡</button>
+      <transition name="fade">
+        <p v-if="showTip">淡入淡出内容</p>
+      </transition>
+    </section>
+
+    <!-- 13. nextTick -->
+    <section class="card">
+      <h3>13. $nextTick</h3>
+      <p ref="tip">{{ tip }}</p>
+      <button @click="updateDom">改数据后读 DOM（nextTick）</button>
+    </section>
+  </div>
+
+  <!-- myTest/ 上一级即仓库根目录，dist/vue.js 为带模板编译器的 UMD 开发版（Vue 2.6.1） -->
+  <script src="../dist/vue.js"></script>
+  <script>
+  /* ============ mixin 演示：data/methods/钩子与组件合并 ============ */
+  var loggerMixin = {
+    created: function () {
+      console.log('[mixin] loggerMixin.created，混入的 data/methods 会与组件合并')
+    },
+    methods: {
+      mixinMethod: function () { return 'from mixin' }
+    }
+  }
+
+  /* ============ 函数式组件（无状态、无实例、无 this） ============ */
+  var FuncTag = {
+    name: 'FuncTag',
+    functional: true,
+    props: { label: String },
+    render: function (h, ctx) {
+      return h('span', { class: 'func-tag' }, '函数式组件: ' + ctx.props.label)
+    }
+  }
+
+  /* ============ 子组件：props 校验 / $emit / .sync / 组件 v-model / $attrs / $listeners ============ */
+  var ChildDemo = {
+    name: 'ChildDemo',
+    components: { 'func-tag': FuncTag },
+    props: {
+      title: { type: String, required: true },
+      initialCount: { type: Number, default: 0 },
+      value: { type: String, default: '' }          // v-model 默认 prop
+    },
+    model: { prop: 'value', event: 'input' },
+    inheritAttrs: false,                            // $attrs 不自动挂到根元素
+    data: function () {
+      return { inner: 0 }
+    },
+    template:
+      '<div class="sub">' +
+        '<p>props.title = {{ title }} | initialCount = {{ initialCount }}</p>' +
+        '<p>内部计数 inner = {{ inner }}</p>' +
+        '<button @click="add">emit change-count 给父组件</button>' +
+        '<button @click="updateSync">emit update:syncTitle（.sync 语法糖）</button>' +
+        '<input :value="value" @input="$emit(\'input\', $event.target.value)" placeholder="组件上的 v-model" />' +
+        '<p>$attrs（未声明为 props 的属性）= {{ $attrs[\'data-extra\'] }}</p>' +
+        '<func-tag label="在子组件内使用"></func-tag>' +
+      '</div>',
+    methods: {
+      add: function () {
+        this.inner++
+        this.$emit('change-count', this.inner)
+      },
+      updateSync: function () {
+        this.$emit('update:syncTitle', '被 .sync 修改 @' + Date.now())
+      },
+      childMethod: function (x) {
+        console.log('[child] 父组件通过 $refs 调用成功，参数 =', x)
+      }
+    },
+    mounted: function () {
+      console.log('[child] $attrs =', this.$attrs)
+      console.log('[child] $listeners =', this.$listeners)
+    }
+  }
+
+  /* ============ 插槽组件：默认 / 具名 / 作用域插槽 ============ */
+  var SlotDemo = {
+    name: 'SlotDemo',
+    template:
+      '<div class="sub">' +
+        '<slot name="header" :title="\'作用域数据来自子组件 header\'"></slot>' +
+        '<slot>默认内容（无插槽时显示）</slot>' +
+        '<slot name="footer" :value="123"></slot>' +
+      '</div>'
+  }
+
+  /* ============ provide / inject 祖孙传值 ============ */
+  var InjectDemo = {
+    name: 'InjectDemo',
+    inject: ['theme'],
+    template: '<p class="sub">inject 拿到祖先 theme = {{ theme }}</p>'
+  }
+
+  /* ============ keep-alive 两个 tab ============ */
+  var TabA = {
+    name: 'TabA',
+    data: function () { return { n: 0 } },
+    template:
+      '<div class="sub">TabA（被缓存，切走再回来 n 保留）n={{ n }} ' +
+      '<button @click="n++">n++</button></div>',
+    activated: function () { console.log('[TabA] activated') },
+    deactivated: function () { console.log('[TabA] deactivated') }
+  }
+  var TabB = {
+    name: 'TabB',
+    template: '<div class="sub">TabB（include=TabA，不缓存，每次重建）</div>'
+  }
+
+  /* ============ 根实例 ============ */
+  new Vue({
+    el: '#app',
+    name: 'VueFuncDemo',
+    components: {
+      'child-demo': ChildDemo,
+      'slot-demo': SlotDemo,
+      'inject-demo': InjectDemo,
+      'tab-a': TabA,
+      'tab-b': TabB
+    },
+    mixins: [loggerMixin],
+    provide: function () {
+      return { theme: 'dark' }
+    },
+    directives: {
+      focus: {
+        inserted: function (el) { el.focus() }
+      },
+      permission: function (el, binding) {
+        // 自定义指令简写：bind + inserted 都走这个函数
+        if (binding.value !== 'admin') el.parentNode && el.parentNode.removeChild(el)
+      }
+    },
+    filters: {
+      currency: function (val, symbol) {
+        return symbol + Number(val).toFixed(2)
+      }
+    },
+    data: function () {
+      return {
+        message: 'Hello Vue2',
+        rawHtml: '<b style="color:red">v-html 原始 HTML</b>',
+        price: 99,
+        show: true,
+        inputText: '',
+        lazyVal: '',
+        numVal: 1,
+        trimVal: '',
+        checkedNames: [],
+        opts: ['X', 'Y'],
+        picked: 'X',
+        onceCount: 0,
+        list: [
+          { id: 1, name: '第一项' },
+          { id: 2, name: '第二项' }
+        ],
+        user: { name: '张三' },
+        a: 1,
+        b: 2,
+        watchCount: 0,
+        isActive: true,
+        isError: false,
+        fontColor: 'blue',
+        fontPx: 14,
+        count: 10,
+        syncedTitle: '初始 sync 标题',
+        modelValue: '',
+        tab: 'tab-a',
+        showTip: true,
+        tip: '初始 tip'
+      }
+    },
+    computed: {
+      sum: function () {
+        console.log('[computed] sum 重新计算')
+        return this.a + this.b
+      },
+      reversedMessage: function () {
+        return this.message.split('').reverse().join('')
+      }
+    },
+    watch: {
+      a: function (newVal, oldVal) {
+        this.watchCount++
+        console.log('[watch] a:', oldVal, '->', newVal)
+      },
+      list: {
+        handler: function () { console.log('[watch deep] list 深层变化') },
+        deep: true
+      },
+      message: function (v) {
+        console.log('[watch] message =', v)
+      }
+    },
+    /* ---- 生命周期钩子，对照 src/core/instance/lifecycle.js ---- */
+    beforeCreate: function () {
+      console.log('① beforeCreate: data 未初始化，this.a =', this.a)
+    },
+    created: function () {
+      console.log('② created: data 就绪 a =', this.a, '，$el =', this.$el)
+      // 实例事件 API：$on / $once / $off（事件总线思路）
+      this.$on('bus:event', function (payload) {
+        console.log('[eventBus] 收到 bus:event', payload)
+      })
+      this.$once('bus:once', function (payload) {
+        console.log('[eventBus] $once 只触发一次', payload)
+      })
+    },
+    beforeMount: function () {
+      console.log('③ beforeMount: 编译模板/render 完成，未挂载')
+    },
+    mounted: function () {
+      console.log('④ mounted: DOM 就绪，$refs =', Object.keys(this.$refs))
+      this.$emit('bus:event', 'mounted 时发送')
+      this.$emit('bus:once', 1)
+      this.$emit('bus:once', 2) // $once 第二次不会触发
+    },
+    beforeUpdate: function () {
+      console.log('⑤ beforeUpdate: 数据已变，DOM 未更新')
+    },
+    updated: function () {
+      console.log('⑥ updated: DOM 已更新（避免在此改数据，会死循环）')
+    },
+    beforeDestroy: function () {
+      console.log('⑨ beforeDestroy: 清定时器/事件解绑')
+    },
+    destroyed: function () {
+      console.log('⑩ destroyed')
+    },
+    methods: {
+      onSectionClick: function () {
+        console.log('section .self 触发（事件目标必须是自身）')
+      },
+      onBoxClick: function (who) { console.log('点击到达:', who) },
+      onRightClick: function () { console.log('contextmenu 已 preventDefault') },
+      unshiftItem: function () {
+        this.list.unshift({ id: Date.now(), name: '新头部项' })
+      },
+      addItemAge: function () {
+        this.$set(this.list[0], 'age', 20)
+        console.log('$set 新增响应式属性 age，页面应刷新')
+      },
+      deleteFirst: function () {
+        this.list.splice(0, 1) // 或 this.$delete(this.list, 0)
+      },
+      addUserAge: function () {
+        this.user.age = 18
+        console.log('直接新增属性 age，非响应式（视图不更新，直到下次渲染）')
+      },
+      setUserAge: function () {
+        this.$set(this.user, 'age', 18)
+      },
+      onChildChange: function (n) {
+        this.count += n
+      },
+      callChildMethod: function () {
+        this.$refs.child.childMethod('hello refs')
+      },
+      updateDom: function () {
+        this.tip = '新 tip'
+        console.log('同步读 DOM:', this.$refs.tip.textContent, '（旧值）')
+        this.$nextTick(function () {
+          console.log('$nextTick 读 DOM:', this.$refs.tip.textContent, '（新值）')
+        })
+      }
+    }
+  })
+  </script>
+</body>
+</html>

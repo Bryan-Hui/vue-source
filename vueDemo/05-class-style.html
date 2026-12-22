@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>05 class 与 style 绑定</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .box{width:120px;height:60px;margin:10px 0;border-radius:6px;display:flex;align-items:center;justify-content:center;border:1px solid #ccc}
+    .active{background:#1a7f37;color:#fff}
+    .error{border:2px solid red}
+    .big{font-size:20px;font-weight:bold}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>class 绑定</h3>
+    <div class="box" :class="{ active: isActive, error: isError }">对象语法</div>
+    <div class="box" :class="['big', isActive ? 'active' : '']">数组语法</div>
+    <div class="box" :class="[{ active: isActive }, 'big']">数组+对象混用</div>
+    <p>
+      <button @click="isActive = !isActive">toggle active（{{ isActive }}）</button>
+      <button @click="isError = !isError">toggle error（{{ isError }}）</button>
+    </p>
+
+    <h3>style 绑定</h3>
+    <div :style="{ color: textColor, fontSize: fontSize + 'px', background: bgColor }">
+      对象语法内联样式
+    </div>
+    <div :style="[baseStyles, overrideStyles]">数组语法（后者覆盖/合并前者）</div>
+    <p>
+      <button @click="fontSize += 2">字号 +2（当前 {{ fontSize }}px）</button>
+    </p>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: {
+      isActive: true,
+      isError: false,
+      textColor: '#d63384',
+      fontSize: 16,
+      bgColor: '#fff3cd',
+      baseStyles: { color: 'blue', fontWeight: 'bold' },
+      overrideStyles: { background: '#e2e3e5', padding: '8px', borderRadius: '4px' }
+    }
+  })
+  </script>
+</body>
+</html>

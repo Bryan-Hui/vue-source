@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>02 条件渲染与列表渲染</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:520px}
+    button{margin:2px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>v-if / v-else-if / v-else（真正销毁重建）</h3>
+      <button @click="type='A'">A</button>
+      <button @click="type='B'">B</button>
+      <button @click="type='C'">C</button>
+      <p v-if="type==='A'">A 分支（input 焦点会丢失，验证销毁重建）</p>
+      <p v-else-if="type==='B'">B 分支</p>
+      <p v-else>其他分支</p>
+      <label>v-show：<input type="checkbox" v-model="show" /></label>
+      <p v-show="show">v-show 内容（F12 看 display:none，元素始终存在）</p>
+    </div>
+
+    <div class="card">
+      <h3>v-for：数组 / 对象 / 数字</h3>
+      <button @click="addUser">添加用户</button>
+      <button @click="users.pop()">删除末尾</button>
+      <ul>
+        <li v-for="(user, index) in users" :key="user.id">
+          {{ index }} - id:{{ user.id }} name:{{ user.name }}
+          <button @click="user.name += '!'">改名（响应式）</button>
+        </li>
+      </ul>
+      <p>遍历对象：
+        <span v-for="(val, key) in info" :key="key">[{{ key }}: {{ val }}] </span>
+      </p>
+      <p>遍历数字：<span v-for="n in 5" :key="n">{{ n }} </span></p>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: {
+      type: 'A',
+      show: true,
+      uid: 3,
+      users: [
+        { id: 1, name: '张三' },
+        { id: 2, name: '李四' }
+      ],
+      info: { name: '王五', age: 20, city: '北京' }
+    },
+    methods: {
+      addUser() {
+        this.users.push({ id: this.uid++, name: '新用户' + this.uid })
+      }
+    }
+  })
+  </script>
+</body>
+</html>

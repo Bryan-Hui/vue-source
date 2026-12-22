@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>09 组件：props / $emit / .sync / 组件 v-model</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .sub{border:1px dashed #4a90d9;border-radius:6px;padding:10px;margin:10px 0;background:#f4f9ff;max-width:600px}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>父组件：count={{ count }}，modelVal=[{{ modelVal }}]，syncVal={{ syncVal }}</h3>
+
+    <!-- ① props 下发 + $emit 上报 -->
+    <counter-item :step="5" @change="onChange"></counter-item>
+
+    <!-- ② .sync 语法糖 === :sync-val + @update:syncVal -->
+    <sync-box :sync-val.sync="syncVal"></sync-box>
+
+    <!-- ③ 组件上的 v-model -->
+    <my-input v-model="modelVal"></my-input>
+    <p>父组件拿到子输入框内容：[{{ modelVal }}]</p>
+
+    <!-- ④ 自定义 model 选项（prop/event 改名） -->
+    <my-checkbox v-model="checked"></my-checkbox>
+    <p>自定义 model：checked={{ checked }}</p>
+  </div>
+
+  <script src="../dist/vue.js"></script>
+  <script>
+  // ① props 校验 + $emit
+  Vue.component('counter-item', {
+    props: {
+      step: { type: Number, required: true, validator: v => v > 0 }
+    },
+    data() { return { n: 0 } },
+    template:
+      '<div class="sub">子组件（step={{ step }}）n={{ n }} ' +
+      '<button @click="add">+{{ step }}，并 emit change</button></div>',
+    methods: {
+      add() {
+        this.n += this.step
+        this.$emit('change', this.n)
+      }
+    }
+  })
+
+  // ② .sync
+  Vue.component('sync-box', {
+    props: { syncVal: String },
+    template:
+      '<div class="sub">.sync 子组件：{{ syncVal }} ' +
+      '<button @click="$emit(\'update:syncVal\', \'被儿子改了 @\'+Date.now())">改父组件值</button></div>'
+  })
+
+  // ③ 默认 model：value prop + input 事件
+  Vue.component('my-input', {
+    props: { value: String },
+    template:
+      '<div class="sub">组件 v-model：' +
+      '<input :value="value" @input="$emit(\'input\', $event.target.value)" /></div>'
+  })
+
+  // ④ 自定义 model 选项
+  Vue.component('my-checkbox', {
+    model: { prop: 'checked', event: 'toggle' },
+    props: { checked: Boolean },
+    template:
+      '<div class="sub"><label>' +
+      '<input type="checkbox" :checked="checked" @change="$emit(\'toggle\', $event.target.checked)" />' +
+      ' 自定义 model（checked/toggle）</label></div>'
+  })
+
+  new Vue({
+    el: '#app',
+    data: {
+      count: 0,
+      syncVal: '初始值',
+      modelVal: '',
+      checked: true
+    },
+    methods: {
+      onChange(n) {
+        this.count = n
+        console.log('父组件收到 change 事件:', n)
+      }
+    }
+  })
+  </script>
+</body>
+</html>

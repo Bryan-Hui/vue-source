@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>18 事件总线 EventBus：跨组件通信</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .comp{border:1px solid #888;border-radius:6px;padding:10px;margin:10px 0;max-width:560px}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>EventBus：new Vue() 作为中央事件中心（$on / $emit / $off / $once）</h3>
+    <sender></sender>
+    <receiver-a></receiver-a>
+    <receiver-b></receiver-b>
+    <p style="color:#999">组件之间无父子关系；销毁组件时必须 $off 防止内存泄漏（点销毁按钮看控制台）</p>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  const bus = new Vue()
+
+  Vue.component('sender', {
+    data() {
+      return { sendCount: 0 } // data：响应式状态
+    },
+    computed: {
+      // computed：基于 data 派生，有缓存（依赖不变不重算，看控制台）
+      doubleCount() {
+        console.log('[sender] computed doubleCount 重新计算')
+        return this.sendCount * 2
+      }
+    },
+    template:
+      '<div class="comp"><b>发送方</b><br/>' +
+      '<p>data.sendCount = {{ sendCount }}，computed.doubleCount = {{ doubleCount }}（重复读两次：{{ doubleCount }} / {{ doubleCount }}）</p>' +
+      '<button @click="send">$emit("msg") 发送消息（sendCount++）</button>' +
+      '<button @click="sendOnce">$emit("once-event")</button></div>',
+    methods: {
+      send() {
+        this.sendCount++ // 改 data，computed 下次访问才重算
+        bus.$emit('msg', '你好 ' + Date.now())
+      },
+      sendOnce() { bus.$emit('once-event', 'once 数据') }
+    }
+  })
+
+  Vue.component('receiver-a', {
+    data() { return { msgs: [] } }, // data：原始状态
+    computed: {
+      // computed：从 msgs 派生最新消息，msgs 不变时多次渲染不重算
+      latestMsg() {
+        return this.msgs.length ? this.msgs[this.msgs.length - 1] : '（暂无消息）'
+      }
+    },
+    template:
+      '<div class="comp"><b>接收方 A（data 共 {{ msgs.length }} 条）</b>' +
+      '<p>computed 最新消息：{{ latestMsg }}</p>' +
+      '<p v-for="(m,i) in msgs" :key="i">{{ m }}</p>' +
+      '<button @click="destroy">销毁自己（beforeDestroy 中 $off）</button></div>',
+    created() {
+      bus.$on('msg', this.onMsg)
+      bus.$once('once-event', d => console.log('[A] once-event 收到:', d))
+    },
+    beforeDestroy() {
+      bus.$off('msg', this.onMsg) // 必须解绑，否则回调仍持有已销毁实例
+      console.log('[A] 已 $off')
+    },
+    methods: {
+      onMsg(d) { this.msgs.push(d) },
+      destroy() { this.$destroy() }
+    }
+  })
+
+  Vue.component('receiver-b', {
+    data() { return { last: '（无）' } },
+    template: '<div class="comp"><b>接收方 B</b> 最近消息：{{ last }}</div>',
+    created() {
+      bus.$on('msg', d => { this.last = d })
+    }
+  })
+
+  new Vue({ el: '#app' })
+  </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>12 动态组件与 keep-alive</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .tab{border:1px solid #ddd;border-radius:6px;padding:12px;margin-top:10px;max-width:520px}
+    button.active{background:#1a7f37;color:#fff}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>动态组件 &lt;component :is&gt; + keep-alive（看控制台）</h3>
+    <button :class="{active: tab==='tab-a'}" @click="tab='tab-a'">TabA</button>
+    <button :class="{active: tab==='tab-b'}" @click="tab='tab-b'">TabB</button>
+    <button @click="show=!show">整体显示/销毁</button>
+
+    <keep-alive include="TabA" :max="5">
+      <component :is="tab" v-if="show"></component>
+    </keep-alive>
+
+    <p>
+      ① 在 TabA 里 n++，切到 TabB 再回来，n 保留（被缓存）<br/>
+      ② TabB 不在 include 中，每次切换都销毁重建<br/>
+      ③ include/exclude 按组件 name 匹配；max 限制缓存数量（LRU 淘汰）
+    </p>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  Vue.component('tab-a', {
+    name: 'TabA', // keep-alive include 匹配的是 name
+    data() { return { n: 0 } },
+    template:
+      '<div class="tab">TabA（会被缓存）n = {{ n }} ' +
+      '<button @click="n++">n++</button></div>',
+    created() { console.log('[TabA] created') },
+    activated() { console.log('[TabA] activated') },
+    deactivated() { console.log('[TabA] deactivated（缓存，不销毁）') },
+    destroyed() { console.log('[TabA] destroyed') }
+  })
+
+  Vue.component('tab-b', {
+    name: 'TabB',
+    template: '<div class="tab">TabB（不缓存，每次重新 created，看控制台）</div>',
+    created() { console.log('[TabB] created') },
+    destroyed() { console.log('[TabB] destroyed') }
+  })
+
+  new Vue({
+    el: '#app',
+    data: { tab: 'tab-a', show: true }
+  })
+  </script>
+</body>
+</html>

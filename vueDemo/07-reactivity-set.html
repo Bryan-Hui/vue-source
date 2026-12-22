@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>07 响应式原理：$set / $delete / 数组限制</title>
+  <style>body{font-family:sans-serif;padding:24px}.card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:600px}button{margin:3px}</style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>对象：新增/删除属性检测不到</h3>
+      <p>user = {{ user }}</p>
+      <button @click="badAdd">直接 user.age = 18（非响应式，视图不变）</button>
+      <button @click="goodAdd">this.$set(user, 'age', 18)（响应式）</button>
+      <button @click="goodDelete">this.$delete(user, 'name')（响应式删除）</button>
+      <button @click="forceRender">$forceUpdate 强制重渲染</button>
+    </div>
+
+    <div class="card">
+      <h3>数组：索引直接赋值 / 修改 length 检测不到</h3>
+      <p>list = {{ list }}</p>
+      <button @click="badIndex">list[0] = "X"（视图不变）</button>
+      <button @click="goodIndex">$set(list, 0, "X")（响应式）</button>
+      <button @click="goodSplice">list.splice(1, 1)（变异方法，响应式）</button>
+      <button @click="goodPush">push 一项</button>
+      <button @click="replaceArr">整体替换 list（新数组引用，响应式）</button>
+    </div>
+
+    <div class="card">
+      <h3>源码对照（F12 Sources 可打断点）</h3>
+      <p>defineReactive → src/core/observer/index.js</p>
+      <p>数组变异方法重写 → src/core/observer/array.js</p>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: {
+      user: { name: '张三' },
+      list: ['a', 'b', 'c']
+    },
+    methods: {
+      badAdd() {
+        this.user.age = 18
+        console.log('已赋值 this.user.age =', this.user.age, '（数据变了但视图不更新）')
+      },
+      goodAdd() {
+        this.$set(this.user, 'age', 18)
+      },
+      goodDelete() {
+        this.$delete(this.user, 'name')
+      },
+      forceRender() {
+        this.$forceUpdate()
+      },
+      badIndex() {
+        this.list[0] = 'X'
+        console.log('list[0] 已改:', this.list[0], '，视图不更新')
+      },
+      goodIndex() {
+        this.$set(this.list, 0, 'X')
+      },
+      goodSplice() {
+        this.list.splice(1, 1)
+      },
+      goodPush() {
+        this.list.push('new')
+      },
+      replaceArr() {
+        this.list = this.list.map(v => v + '!')
+      }
+    }
+  })
+  </script>
+</body>
+</html>

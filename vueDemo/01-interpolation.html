@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>01 插值与表达式</title>
+  <style>body{font-family:sans-serif;padding:24px}button{margin-left:8px}</style>
+</head>
+<body>
+  <div id="app">
+    <h3>文本插值 {{ msg }}</h3>
+    <p>一次性渲染 v-once：<span v-once>{{ count }}</span>（点击按钮这里不变）</p>
+    <p>v-text：<span v-text="msg"></span></p>
+    <p>v-html：<span v-html="rawHtml"></span></p>
+    <p>属性绑定：<a :href="link" :title="msg">百度</a></p>
+    <p>JavaScript 表达式：{{ count + 1 }} | {{ msg.split('').reverse().join('') }} | {{ ok ? 'YES' : 'NO' }}</p>
+    <button @click="count++">count++（{{ count }}）</button>
+    <button @click="ok = !ok">切换 ok</button>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: {
+      msg: 'Hello Vue2',
+      rawHtml: '<b style="color:red">加粗红字</b>',
+      link: 'https://www.baidu.com',
+      count: 0,
+      ok: true
+    }
+  })
+  </script>
+</body>
+</html>

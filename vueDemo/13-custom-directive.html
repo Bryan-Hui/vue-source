@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>13 自定义指令</title>
+  <style>body{font-family:sans-serif;padding:24px}input{margin:4px;padding:6px}.card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:560px}</style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>v-focus：inserted 钩子自动聚焦</h3>
+      <input v-focus placeholder="页面打开我就聚焦了" />
+    </div>
+
+    <div class="card">
+      <h3>v-color：bind/update 响应 binding.value 变化</h3>
+      <p v-color="color">鼠标移入变红、移出变蓝（用下方按钮也行）</p>
+      <button @click="color='red'">red</button>
+      <button @click="color='blue'">blue</button>
+      <button @click="color='green'">green</button>
+    </div>
+
+    <div class="card">
+      <h3>v-pin：binding.arg + modifiers</h3>
+      <p v-pin:top.sticky="20" style="background:#fff3cd;padding:6px;display:inline-block">
+        指令参数 arg=top，修饰符 sticky 存在（F12 控制台）
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>指令 5 个钩子（控制台观察）</h3>
+      <button @click="show=!show">{{ show ? '卸载（unbind）' : '挂载（bind/inserted）' }}</button>
+      <p v-if="show" v-demo="count">v-demo 元素，count={{ count }}</p>
+      <button @click="count++">count++ 触发 update/componentUpdated</button>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: { color: 'red', show: true, count: 0 },
+    directives: {
+      focus: {
+        inserted(el) { el.focus() }
+      },
+      color(el, binding) {
+        // 函数简写：bind 和 update 时都调用
+        el.style.color = binding.value
+      },
+      pin: {
+        bind(el, binding) {
+          console.log('[v-pin] arg =', binding.arg, '| modifiers =', binding.modifiers, '| value =', binding.value)
+        }
+      },
+      demo: {
+        bind(el) { console.log('[v-demo] bind：只调用一次，元素未插入文档') },
+        inserted(el) { console.log('[v-demo] inserted：元素已插入父节点') },
+        update(el, binding) {
+          console.log('[v-demo] update：所在组件 VNode 更新（值', binding.oldValue, '->', binding.value, '）')
+        },
+        componentUpdated(el) { console.log('[v-demo] componentUpdated：组件 VNode 及子 VNode 全部更新完') },
+        unbind(el) { console.log('[v-demo] unbind：只调用一次，元素被移除') }
+      }
+    }
+  })
+  </script>
+</body>
+</html>
