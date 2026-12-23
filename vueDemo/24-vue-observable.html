@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>24 Vue.observable 简易状态管理（Vuex 原理雏形）</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .comp{border:1px solid #888;border-radius:6px;padding:10px;margin:10px 0;max-width:560px}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>Vue.observable：2.6 新增，跨组件共享响应式状态（小型项目可替代 Vuex）</h3>
+    <comp-a></comp-a>
+    <comp-b></comp-b>
+    <comp-c></comp-c>
+    <p style="color:#888">
+      三个无父子关系组件共享同一个 store 对象；任一组件改 state，所有引用处重渲染。<br/>
+      原理：observable 内部直接调用 observe()，与 data 响应式是同一套机制（src/core/observer/index.js）。
+    </p>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  // 简易 store：state 响应式 + 集中式 mutations 方法
+  const store = Vue.observable({ count: 0, todos: ['学习响应式'] })
+  const mutations = {
+    inc() { store.count++ },
+    dec() { store.count-- },
+    addTodo(text) { store.todos.push(text) },
+    get double() { return store.count * 2 } // 普通 getter 演示
+  }
+
+  Vue.component('comp-a', {
+    template:
+      '<div class="comp"><b>组件 A（读 + 写）</b>' +
+      '<p>count = {{ count }}</p>' +
+      '<button @click="inc">+1</button><button @click="dec">-1</button></div>',
+    computed: {
+      count() { return store.count }
+    },
+    methods: { inc: mutations.inc, dec: mutations.dec }
+  })
+
+  Vue.component('comp-b', {
+    template:
+      '<div class="comp"><b>组件 B（派生状态）</b>' +
+      '<p>double count = {{ double }}，todos 数量 = {{ n }}</p></div>',
+    computed: {
+      double() { return store.count * 2 },
+      n() { return store.todos.length }
+    }
+  })
+
+  Vue.component('comp-c', {
+    data() { return { text: '' } },
+    template:
+      '<div class="comp"><b>组件 C（操作数组）</b>' +
+      '<ul><li v-for="(t,i) in todos" :key="i">{{ t }}</li></ul>' +
+      '<input v-model="text" @keyup.enter="add" /><button @click="add">添加 todo</button></div>',
+    computed: {
+      todos() { return store.todos }
+    },
+    methods: {
+      add() {
+        if (this.text.trim()) { mutations.addTodo(this.text); this.text = '' }
+      }
+    }
+  })
+
+  new Vue({ el: '#app' })
+  </script>
+</body>
+</html>

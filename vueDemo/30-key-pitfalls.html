@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>30 key/index 与列表渲染常见坑</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:640px}
+    li{margin:4px 0}
+    button{margin:3px}
+    input{margin:0 6px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>坑 1：用 index 作 key，头部插入导致输入框状态错位</h3>
+      <p>在各输入框输入不同内容，再点"头部插入"，观察输入内容跟着 index 走而不是跟着数据走</p>
+      <button @click="badUnshift">头部插入（:key="index" 错误示范）</button>
+      <ul>
+        <li v-for="(item, index) in badList" :key="index">
+          {{ item.name }}
+          <input />
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>正确做法：用稳定唯一 id 作 key</h3>
+      <p>同样输入后头部插入，输入框与数据正确对应（DOM 节点按 key 复用）</p>
+      <button @click="goodUnshift">头部插入（:key="item.id" 正确示范）</button>
+      <ul>
+        <li v-for="item in goodList" :key="item.id">
+          {{ item.name }}
+          <input />
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>坑 2：v-if 与 v-for 不能放同一元素（v-for 优先级更高）</h3>
+      <p>Vue2 中同元素 v-for 先执行，每个循环项都做一次 v-if 判断；应改用 computed 先过滤：</p>
+      <ul>
+        <li v-for="u in activeUsers" :key="u.id">{{ u.name }}（active）</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>坑 3：就地复用 + 组件状态残留（无 key 切换不同类型输入）</h3>
+      <template v-if="mode">
+        <input placeholder="文本框，输入点内容后切换" />
+      </template>
+      <template v-else>
+        <input type="password" placeholder="密码框" />
+      </template>
+      <p>
+        <button @click="mode=!mode">切换（input 标签相同，Vue 就地复用，value 残留）</button>
+      </p>
+      <p>解决：给两个 input 加不同 key，强制替换：</p>
+      <template v-if="mode2">
+        <input key="text" placeholder="文本框" />
+      </template>
+      <template v-else>
+        <input key="pwd" type="password" placeholder="密码框" />
+      </template>
+      <button @click="mode2=!mode2">带 key 切换（不残留）</button>
+    </div>
+
+    <div class="card">
+      <h3>坑 4：template v-for 上写 key（2.6 正确写法：key 写在 template 上）</h3>
+      <template v-for="u in users" :key="u.id">
+        <dt>{{ u.name }}</dt>
+        <dd style="color:#888">id={{ u.id }}</dd>
+      </template>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: {
+      badId: 3,
+      badList: [
+        { id: 1, name: 'A（原 index0）' },
+        { id: 2, name: 'B（原 index1）' }
+      ],
+      goodId: 3,
+      goodList: [
+        { id: 1, name: 'A（id=1）' },
+        { id: 2, name: 'B（id=2）' }
+      ],
+      users: [
+        { id: 1, name: '张三', active: true },
+        { id: 2, name: '李四', active: false },
+        { id: 3, name: '王五', active: true }
+      ],
+      mode: true,
+      mode2: true
+    },
+    computed: {
+      activeUsers() {
+        return this.users.filter(u => u.active)
+      }
+    },
+    methods: {
+      badUnshift() {
+        this.badList.unshift({ id: this.badId++, name: '新项（id=' + (this.badId - 1) + '）' })
+      },
+      goodUnshift() {
+        this.goodList.unshift({ id: this.goodId++, name: '新项（id=' + (this.goodId - 1) + '）' })
+      }
+    }
+  })
+  </script>
+</body>
+</html>

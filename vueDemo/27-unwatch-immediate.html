@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>27 $watch / immediate / 手动取消侦听</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:600px}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>immediate: true（立即执行一次）与 deep</h3>
+      <p>n = {{ n }}，obj.a = {{ obj.a }}（打开控制台看初始日志）</p>
+      <button @click="n++">n++</button>
+      <button @click="obj.a++">obj.a++（deep 侦听）</button>
+    </div>
+
+    <div class="card">
+      <h3>$watch 返回取消函数（组件外/临时侦听场景）</h3>
+      <p>临时侦听 keyword 次数：{{ hitCount }}</p>
+      <input v-model="keyword" :disabled="!watching" placeholder="输入触发侦听" />
+      <p>
+        <button @click="startWatch" :disabled="watching">开启 $watch</button>
+        <button @click="stopWatch" :disabled="!watching">取消侦听（unwatch）</button>
+      </p>
+      <p v-if="!watching" style="color:#999">已取消：再输入不会打印日志</p>
+    </div>
+
+    <div class="card">
+      <h3>侦听表达式 / 多属性（函数 getter 形式）</h3>
+      <p>a={{ a }} b={{ b }}，a+b={{ sum }}</p>
+      <button @click="a++">a++</button>
+      <button @click="b++">b++</button>
+      <p>函数 getter 侦听 a+b 的和，任一变化都触发（看控制台）</p>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  const vm = new Vue({
+    el: '#app',
+    data: {
+      n: 0,
+      obj: { a: 1 },
+      keyword: '',
+      hitCount: 0,
+      watching: false,
+      a: 1,
+      b: 2
+    },
+    computed: {
+      sum() { return this.a + this.b }
+    },
+    watch: {
+      n: {
+        handler(nv, ov) { console.log('[watch n]', ov, '->', nv) },
+        immediate: true // created 阶段立即用 undefined -> 初始值执行一次
+      },
+      obj: {
+        handler(nv) { console.log('[deep watch obj]', nv) },
+        deep: true
+      }
+    },
+    created() {
+      // 函数形式 $watch：侦听一个派生值
+      this.$watch(
+        function () { return this.a + this.b },
+        function (nv, ov) { console.log('[$watch getter] a+b:', ov, '->', nv) }
+      )
+    },
+    methods: {
+      startWatch() {
+        this.watching = true
+        // $watch 返回 unwatch 函数
+        this.unwatch = this.$watch('keyword', (nv, ov) => {
+          this.hitCount++
+          console.log('[$watch keyword]', ov, '->', nv)
+        })
+        console.log('临时侦听已开启')
+      },
+      stopWatch() {
+        this.unwatch && this.unwatch()
+        this.watching = false
+        console.log('侦听已取消')
+      }
+    }
+  })
+  </script>
+</body>
+</html>

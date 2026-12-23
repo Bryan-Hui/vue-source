@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>25 $root / $parent / $children / $el</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .comp{border:1px solid #888;border-radius:6px;padding:10px;margin:10px 0;max-width:600px}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>实例树访问 API（紧耦合，官方建议优先用 props/事件/ provide）</h3>
+    <p>根组件 rootMsg = {{ rootMsg }}</p>
+    <button @click="inspect">控制台检查 this.$children</button>
+    <parent-box></parent-box>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  Vue.component('child-box', {
+    template:
+      '<div class="comp"><b>孙子组件</b>' +
+      '<p>$root.rootMsg = {{ $root.rootMsg }}</p>' +
+      '<button @click="changeRoot">$root 直接改根数据（可双向）</button>' +
+      '<button @click="callParent">$parent 调父组件方法</button></div>',
+    methods: {
+      changeRoot() { this.$root.rootMsg = '被孙子通过 $root 改了' },
+      callParent() {
+        // 拿到直接父组件实例
+        console.log('父组件 name =', this.$parent.$options.name)
+        this.$parent.parentMethod('from child')
+      }
+    }
+  })
+
+  Vue.component('parent-box', {
+    name: 'ParentBox',
+    template:
+      '<div class="comp"><b>子组件（parent）</b>' +
+      '<p>从 $root 读：{{ $root.rootMsg }}</p>' +
+      '<button @click="showChildren">打印 $children</button>' +
+      '<child-box></child-box></div>',
+    methods: {
+      parentMethod(from) { console.log('[parent] parentMethod 被调用:', from) },
+      showChildren() { console.log('$children =', this.$children.map(c => c.$options.name)) }
+    }
+  })
+
+  new Vue({
+    el: '#app',
+    data: { rootMsg: '根组件的数据' },
+    methods: {
+      inspect() {
+        console.log('根 $children[0] =', this.$children[0].$options.name)
+        console.log('根 $el =', this.$el.nodeName)
+      }
+    }
+  })
+  </script>
+</body>
+</html>

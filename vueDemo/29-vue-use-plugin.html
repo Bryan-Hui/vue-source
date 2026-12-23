@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>29 Vue.use 插件开发</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:600px}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <h3>插件提供的实例方法：this.$notice</h3>
+      <button @click="$notice.success('操作成功')">$notice.success</button>
+      <button @click="$notice.error('出错了')">$notice.error</button>
+      <p>消息计数（插件内的全局状态）：{{ noticeCount }}</p>
+    </div>
+
+    <div class="card">
+      <h3>插件注册的全局自定义指令 v-upper</h3>
+      <input v-upper placeholder="输入自动转大写" />
+    </div>
+
+    <div class="card">
+      <h3>插件注册的全局组件 &lt;plugin-badge&gt;</h3>
+      <plugin-badge text="我来自插件"></plugin-badge>
+    </div>
+
+    <div class="card">
+      <h3>插件混入的全局选项（所有组件 created 打印，看控制台）</h3>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  /* ============ 一个标准 Vue 插件：导出 { install(Vue, options) } ============ */
+  const MyPlugin = {
+    // Vue.use 时调用；同一插件重复 use 只安装一次（内部 installedPlugins 缓存）
+    install(Vue, options) {
+      console.log('[plugin] install 执行，options =', options)
+
+      // ① 添加实例方法（挂原型，所有组件共享一份函数）
+      const state = Vue.observable({ count: 0 })
+      Vue.prototype.$notice = {
+        success(msg) {
+          state.count++
+          console.log('%c[success] ' + msg, 'color:#1a7f37')
+        },
+        error(msg) {
+          state.count++
+          console.log('%c[error] ' + msg, 'color:#dc3545')
+        },
+        get count() { return state.count }
+      }
+      // 把插件内部状态暴露给根实例演示
+      MyPlugin._state = state
+
+      // ② 全局自定义指令
+      Vue.directive('upper', {
+        inserted(el) {
+          el.addEventListener('input', () => {
+            const start = el.selectionStart
+            el.value = el.value.toUpperCase()
+            el.setSelectionRange(start, start)
+            el.dispatchEvent(new Event('input'))
+          })
+        }
+      })
+
+      // ③ 全局组件
+      Vue.component('plugin-badge', {
+        props: { text: String },
+        template: '<span style="background:#4a90d9;color:#fff;padding:3px 10px;border-radius:10px">{{ prefix }} {{ text }}</span>',
+        data() { return { prefix: options && options.prefix } }
+      })
+
+      // ④ 全局 mixin
+      Vue.mixin({
+        created() {
+          console.log('[plugin mixin] component created:', this.$options.name || 'anonymous')
+        }
+      })
+
+      // ⑤ 静态方法
+      MyPlugin.version = '1.0.0'
+      Vue.myGlobalMethod = function () {
+        return 'plugin static method v' + MyPlugin.version
+      }
+    }
+  }
+
+  // 安装插件，第二个参数作为 options 传入 install
+  Vue.use(MyPlugin, { prefix: '[PLUGIN]' })
+  console.log('重复 Vue.use 不会再次 install:', Vue.myGlobalMethod())
+
+  new Vue({
+    el: '#app',
+    name: 'Root',
+    computed: {
+      noticeCount() { return MyPlugin._state.count }
+    }
+  })
+  </script>
+</body>
+</html>

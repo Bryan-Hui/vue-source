@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>26 错误处理：errorCaptured 与 errorHandler</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .boundary{border:2px solid #e0a800;border-radius:8px;padding:12px;margin:10px 0;max-width:600px;background:#fff8e1}
+    .err{color:#dc3545}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>错误边界（React 也有类似概念）：看控制台冒泡顺序</h3>
+    <error-boundary>
+      <bad-component></bad-component>
+    </error-boundary>
+    <p style="color:#888">
+      传播链：子组件抛错 → 最近父组件 errorCaptured(err, vm, info) → 继续向上冒泡 → Vue.config.errorHandler。<br/>
+      errorCaptured 返回 false 可阻止继续向上冒泡。
+    </p>
+
+    <h3>生命周期/事件回调中的错误也会进 errorHandler</h3>
+    <button @click="throwInEvent">事件处理里抛错</button>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  // 全局错误处理（最后一站）
+  Vue.config.errorHandler = function (err, vm, info) {
+    console.log('[全局 errorHandler]', err.message, '| 出错位置 info:', info)
+  }
+
+  Vue.component('error-boundary', {
+    data() { return { error: null } },
+    // 捕获所有后代组件抛出的错误（render、生命周期、watcher、事件）
+    errorCaptured(err, vm, info) {
+      console.log('[error-boundary errorCaptured]', err.message, '| info:', info)
+      this.error = err.message
+      // return false // 取消注释则错误不再冒泡到全局 errorHandler
+      return false
+    },
+    template:
+      '<div class="boundary">' +
+        '<template v-if="!error"><slot></slot></template>' +
+        '<p v-else class="err">边界捕获到错误：{{ error }}（已阻止冒泡）</p>' +
+      '</div>'
+  })
+
+  Vue.component('bad-component', {
+    template:
+      '<div><button @click="boom">点我在 render 里抛错</button>' +
+      '<button @click="boomNow">事件回调抛错</button></div>',
+    methods: {
+      boom() { this.missingObj.x = 1 }, // 修改不存在的对象，下一次渲染/读取时出错
+      boomNow() { throw new Error('组件内事件错误') }
+    },
+    render(h) {
+      // 点 boom 后 missingObj 仍不存在，读 .y 直接在 render 抛错
+      if (this.missingObj) { /* 不会走到 */ }
+      return h('div', [
+        h('button', { on: { click: () => { this.none.x = 1 } } }, 'render 过程点击触发错误')
+      ])
+    }
+  })
+
+  new Vue({
+    el: '#app',
+    methods: {
+      throwInEvent() {
+        // 根实例没有 errorCaptured 边界，直接到全局 errorHandler
+        throw new Error('根组件事件错误')
+      }
+    }
+  })
+  </script>
+</body>
+</html>

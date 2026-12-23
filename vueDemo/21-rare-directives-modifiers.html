@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>21 冷门指令与修饰符</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:640px}
+    [v-cloak]{display:none}
+    button{margin:3px}
+    .box{height:60px;overflow:auto;border:1px solid #ccc;padding:8px;background:#fafafa}
+  </style>
+</head>
+<body>
+  <div id="app" v-cloak>
+    <div class="card">
+      <h3>v-pre：跳过编译，原样显示 {{ }}</h3>
+      <p v-pre>{{ 这里不会被解析 }}，v-pre 内不做任何模板编译（性能优化）</p>
+
+      <h3>v-cloak：Vue 挂载前隐藏，防止花括号闪烁</h3>
+      <p>配合 CSS [v-cloak]{display:none}，挂载后该属性被移除</p>
+    </div>
+
+    <div class="card">
+      <h3>v-bind 批量绑定 / v-bind.sync 批量双向绑定</h3>
+      <base-tag v-bind="attrObj" v-bind.sync="doc"></base-tag>
+      <p>父组件 doc = {{ doc }}</p>
+      <button @click="doc.title += '父'">父组件改 title</button>
+    </div>
+
+    <div class="card">
+      <h3>事件修饰符 .capture / .self / .passive / .exact</h3>
+      <div class="box" @click.capture="log('外层 capture（捕获阶段先触发）')" @click="log('外层 bubble')">
+        外层（同时监听 capture 和 bubble）
+        <button @click="log('内层按钮 bubble')">普通按钮</button>
+      </div>
+      <p>.passive：滚动时不等待 preventDefault，提升滚动性能（看控制台 scroll）</p>
+      <div class="box" @scroll.passive="log('scroll(passive)')" style="height:40px">
+        <p style="height:120px">滚动我……</p>
+      </div>
+      <p>
+        <button @click.exact="log('exact：无任何系统修饰键才触发')">.exact 点击</button>
+        <button @click.ctrl.exact="log('仅 Ctrl（按 Shift+Ctrl 不触发）')">Ctrl.exact</button>
+        <button @click.left="log('鼠标左键 .left')">.left</button>
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>.native：监听组件根元素的原生事件（Vue2 专属，Vue3 已移除）</h3>
+      <native-comp @click.native="log('.native 收到组件根节点 click')"></native-comp>
+    </div>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  Vue.component('base-tag', {
+    props: { id: String, title: String, count: Number },
+    template:
+      '<div style="background:#f4f9ff;padding:8px">' +
+        '<p>批量 attrs：id={{ id }}，title={{ title }}，count={{ count }}</p>' +
+        '<button @click="$emit(\'update:count\', count+1)">子组件 update:count</button>' +
+      '</div>'
+  })
+
+  Vue.component('native-comp', {
+    template: '<button style="padding:8px">我是组件，点的是我的根 DOM</button>'
+  })
+
+  new Vue({
+    el: '#app',
+    data: {
+      attrObj: { id: 'box-1', title: '批量绑定', count: 0 },
+      doc: { title: '文档标题', count: 0 }
+    },
+    methods: {
+      log(msg) { console.log('[event]', msg) }
+    }
+  })
+  </script>
+</body>
+</html>

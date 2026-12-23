@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>28 过渡模式 mode 与 appear 初始动画</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .view{padding:24px;border-radius:6px;color:#fff;width:220px;text-align:center;margin:10px 0}
+    .a{background:#1a7f37}.b{background:#4a90d9}
+
+    /* mode=out-in：旧元素先离开，新元素再进入 */
+    .fade-enter-active,.fade-leave-active{transition:all .4s ease}
+    .fade-enter{opacity:0;transform:translateX(30px)}
+    .fade-leave-to{opacity:0;transform:translateX(-30px)}
+
+    /* appear：页面初次渲染就播放的动画 */
+    .pop-enter-active{transition:transform .6s cubic-bezier(.34,1.56,.64,1)}
+    .pop-enter{transform:scale(0)}
+
+    /* 多组件共用过渡 + absolute 避免跳动 */
+    .stage{position:relative;height:90px}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>① mode="out-in"（先出后进，切换不重叠）</h3>
+    <button @click="view='a'">A</button>
+    <button @click="view='b'">B</button>
+    <transition name="fade" mode="out-in">
+      <div :key="view" :class="['view', view]">视图 {{ view.toUpperCase() }}</div>
+    </transition>
+    <p>对比：去掉 mode 后两个元素会同时进出（absolute 布局才不会互挤）</p>
+
+    <h3>② mode="in-out"（先进后出，少用）</h3>
+    <div class="stage">
+      <transition name="fade" mode="in-out">
+        <div :key="view2" class="view a" style="position:absolute">视图 {{ view2.toUpperCase() }}</div>
+      </transition>
+    </div>
+    <button @click="view2 = view2==='a' ? 'b' : 'a'">切换 in-out</button>
+
+    <h3>③ appear：首屏挂载即播放动画（刷新页面看）</h3>
+    <transition appear name="pop">
+      <p style="font-size:22px">页面打开时我会弹出来 🎉</p>
+    </transition>
+
+    <h3>④ JS 钩子 + done（无 CSS 过渡的 JS 动画）</h3>
+    <button @click="show=!show">切换</button>
+    <transition
+      :css="false"
+      @before-enter="beforeEnter"
+      @enter="enter"
+      @leave="leave">
+      <p v-if="show" :ref="'jsEl'">纯 JS 控制的动画元素</p>
+    </transition>
+  </div>
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: { view: 'a', view2: 'a', show: true },
+    methods: {
+      beforeEnter(el) { el.style.opacity = 0 },
+      enter(el, done) {
+        // 必须调 done 告知过渡结束（:css="false" 时框架不会自动探测 transitionend）
+        let start = null
+        const step = ts => {
+          if (!start) start = ts
+          const p = Math.min((ts - start) / 500, 1)
+          el.style.opacity = p
+          el.style.transform = `translateX(${(1 - p) * 40}px)`
+          if (p < 1) requestAnimationFrame(step)
+          else done()
+        }
+        requestAnimationFrame(step)
+      },
+      leave(el, done) {
+        let start = null
+        const step = ts => {
+          if (!start) start = ts
+          const p = Math.min((ts - start) / 400, 1)
+          el.style.opacity = 1 - p
+          if (p < 1) requestAnimationFrame(step)
+          else done()
+        }
+        requestAnimationFrame(step)
+      }
+    }
+  })
+  </script>
+</body>
+</html>
