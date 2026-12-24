@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>32 调试 initRender：$vnode / _vnode / $slots / $attrs / h</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:720px}
+    .sub{border:1px dashed #4a90d9;border-radius:6px;padding:10px;margin-top:8px;background:#f4f9ff}
+    .header-slot{background:#d1ecf1;padding:4px 8px;border-radius:4px}
+    button{margin:3px}
+    pre{background:#f5f5f5;padding:8px;border-radius:4px;font-size:12px;overflow:auto}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>调试 src/core/instance/render.js 的 initRender（F12 控制台 + Vue Devtools）</h3>
+
+    <div class="card">
+      <h3>① $vnode（父占位 vnode）与 _vnode（自身渲染 vnode）</h3>
+      <p>父组件传动态 attr：data-id={{ uid }}，点按钮改变，观察子组件 $attrs 响应式更新</p>
+      <button @click="uid++">父组件 uid++（改未声明为 props 的属性）</button>
+      <button @click="toggleTitle">切换 title（props）</button>
+      <probe-child :title="title" :data-id="uid" data-role="admin" @custom="onCustom">
+        <p>默认插槽内容 1</p>
+        <template v-slot:header="{ msg }">
+          <span class="header-slot">具名/作用域插槽 header：{{ msg }}</span>
+        </template>
+      </probe-child>
+    </div>
+
+    <div class="card">
+      <h3>② 手写 render：h 就是 vm.$createElement（alwaysNormalize=true）</h3>
+      <render-demo :count="uid"></render-demo>
+    </div>
+
+    <div class="card">
+      <h3>③ _c（编译器内部 h）与 $createElement 对比（控制台展开 VNode）</h3>
+      <compare-c></compare-c>
+    </div>
+
+    <div class="card">
+      <h3>④ v-once 与 _staticTrees（控制台查看）</h3>
+      <once-demo :n="uid"></once-demo>
+      <p style="color:#888">v-once 节点只渲染一次，uid 变化时其内部文本不变；静态树缓存在 vm._staticTrees</p>
+    </div>
+  </div>
+
+  <script src="../dist/vue.js"></script>
+  <script>
+  /* ① 探针子组件：把 initRender 初始化的字段全部打印出来 */
+  Vue.component('probe-child', {
+    props: { title: String },
+    inheritAttrs: false, // 不让 $attrs 自动落到根 DOM，便于观察
+    beforeCreate() {
+      // initRender 在 beforeCreate 之前已执行，但此时 vm 已能拿到渲染基础设施
+      // 注意：data/props 还没初始化，但 _c / $createElement / $attrs 已存在
+      console.log('%c[probe] beforeCreate', 'color:#999', {
+        '_c 是否存在': typeof this._c,
+        '$createElement 是否存在': typeof this.$createElement,
+        '$slots': this.$slots,
+        '$attrs': this.$attrs,
+        '$listeners': this.$listeners
+      })
+    },
+    mounted() {
+      this.dump('mounted 初始')
+      // 暴露到 window 方便控制台手动检查：window.pc.xxx
+      window.pc = this
+      console.log('%c[probe] 已挂到 window.pc，可输入 pc.$vnode / pc._vnode / pc.$attrs 查看', 'color:#1a7f37')
+    },
+    updated() {
+      this.dump('updated（父 uid 变化后）')
+    },
+    methods: {
+      dump(stage) {
+        console.group('%c[probe] ' + stage, 'color:#4a90d9')
+        console.log('$vnode（父树中的占位 vnode，tag 是组件名）=', this.$vnode)
+        console.log('  └ $vnode.tag =', this.$vnode && this.$vnode.tag)
+        console.log('  └ $vnode.data.attrs（透传属性源头）=', this.$vnode && this.$vnode.data.attrs)
+        console.log('_vnode（自己 render 产出的根 vnode，tag 是 div）=', this._vnode)
+        console.log('  └ _vnode.tag =', this._vnode && this._vnode.tag)
+        console.log('_vnode.parent === $vnode ?', this._vnode.parent === this.$vnode)
+        console.log('$slots（普通插槽，vnode 数组）=', this.$slots)
+        console.log('$scopedSlots（作用域插槽函数集合）=', this.$scopedSlots, '| keys =', Object.keys(this.$scopedSlots))
+        console.log('$attrs（响应式、浅 observe、readonly）=', this.$attrs)
+        console.log('$listeners=', this.$listeners)
+        console.log('_staticTrees（v-once 缓存）=', this._staticTrees)
+        console.log('_c === 编译器内部 h，$createElement === 手写 render 的 h')
+        console.groupEnd()
+      },
+      fire() { this.$emit('custom', '子组件发出') }
+    },
+    template:
+      '<div class="sub">' +
+        '<p>props.title = {{ title }}</p>' +
+        '<p>$attrs.data-id = {{ $attrs[\'data-id\'] }}（不在 props 中，走 attrs，响应式）</p>' +
+        '<p>默认插槽：<slot></slot></p>' +
+        '<p><slot name="header" :msg="\'子组件回传的数据\'"></slot></p>' +
+        '<button @click="fire">$emit("custom") 触发父监听</button>' +
+      '</div>'
+  })
+
+  /* ② 手写 render：参数 h === vm.$createElement */
+  Vue.component('render-demo', {
+    props: { count: Number },
+    render(h) {
+      // h 始终规范化 children，字符串/数组均可
+      return h('div', { class: 'sub' }, [
+        h('h4', 'render-demo（手写 render 函数）'),
+        h('p', 'h === vm.$createElement：' + String(h === this.$createElement)),
+        h('p', '收到 count = ' + this.count + '（children 可以是裸字符串）'),
+        h('button', {
+          on: { click: () => console.log('[render-demo] h 绑定的 click') }
+        }, 'h 创建的按钮')
+      ])
+    },
+    mounted() {
+      console.log('[render-demo] this.$createElement 生成的 vnode：',
+        this.$createElement('span', '手动调用'))
+    }
+  })
+
+  /* ③ _c vs $createElement：两者都绑定当前 vm，区别在 alwaysNormalize */
+  Vue.component('compare-c', {
+    mounted() {
+      // _c：模板编译产物使用，children 期望已规范化（数组/简单类型）
+      const v1 = this._c('div', [this._c('span', ' _c 生成 ')])
+      // $createElement：手写 render 用，children 支持嵌套数组，内部 simpleNormalizeChildren/normalizeChildren
+      const v2 = this.$createElement('div', [
+        [this.$createElement('span', ' 嵌套数组子节点 ')] // 嵌套数组会被打平
+      ])
+      console.log('[compare] _c vnode =', v1)
+      console.log('[compare] $createElement vnode（嵌套数组已规范化）=', v2)
+      console.log('[compare] 两者都绑定 vm：', v1.context === this, v2.context === this)
+    },
+    template: '<div class="sub">compare-c（查看控制台生成的两种 vnode）</div>'
+  })
+
+  /* ④ v-once：静态树缓存到 _staticTrees */
+  Vue.component('once-demo', {
+    props: { n: Number },
+    template:
+      '<div class="sub">' +
+        '<p>动态 n = {{ n }}（会更新）</p>' +
+        '<div v-once>v-once：n 在这里被渲染为 {{ n }}，之后永不更新</div>' +
+      '</div>',
+    mounted() {
+      console.log('[once-demo] _staticTrees =', this._staticTrees, '（v-once 子树缓存于此）')
+    },
+    updated() {
+      console.log('[once-demo] updated，但 v-once 区块复用 _staticTrees，不重新生成')
+    }
+  })
+
+  new Vue({
+    el: '#app',
+    data: { uid: 1, title: '标题 A' },
+    methods: {
+      toggleTitle() {
+        this.title = this.title === '标题 A' ? '标题 B' : '标题 A'
+      },
+      onCustom(payload) {
+        console.log('[父] 收到 custom：', payload)
+      }
+    },
+    mounted() {
+      // 根实例没有父占位节点
+      console.log('[root] 根实例 $vnode =', this.$vnode, '（null，mountComponent 据此判断根实例并触发 mounted）')
+      window.root = this
+    }
+  })
+  </script>
+</body>
+</html>
