@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>33 验证 events.js:77 on.fn = fn（$once 提前 $off）</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:680px}
+    .sub{border:1px dashed #4a90d9;border-radius:6px;padding:10px;background:#f4f9ff}
+    button{margin:3px}
+    .ok{color:#1a7f37}.bad{color:#dc3545}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>验证 <code>src/core/instance/events.js:77</code> 的 <code>on.fn = fn</code></h3>
+    <p style="color:#555;max-width:680px;line-height:1.7">
+      <code>$once(event, fn)</code> 真正注册进 <code>vm._events[event]</code> 的是包装函数 <code>on</code>，
+      并通过 <code>on.fn = fn</code> 保存原始函数引用。<code>$off(event, fn)</code> 中用
+      <code>cb === fn || cb.fn === fn</code> 匹配，因此<strong>事件触发前</strong>用原始函数引用即可取消 $once 监听。
+    </p>
+
+    <div class="card">
+      <h3>实验一：$once 后、触发前用原始 fn 调 $off（依赖第 77 行）</h3>
+      <div class="sub">
+        <p>onceA 执行次数：{{ countA }}（期望：点 emit 后仍为 0）</p>
+        <button @click="registerA">1. $once('demo-a', handlerA)</button>
+        <button @click="offA">2. $off('demo-a', handlerA) 用原始函数取消</button>
+        <button @click="emitA">3. $emit('demo-a')</button>
+      </div>
+      <p v-for="(log, i) in logsA" :key="i">{{ log }}</p>
+    </div>
+
+    <div class="card">
+      <h3>实验二：$once 正常触发一次（自动解绑，不依赖第 77 行）</h3>
+      <div class="sub">
+        <p>onceB 执行次数：{{ countB }}（期望：连续 emit 只 +1 一次）</p>
+        <button @click="registerB">1. $once('demo-b', handlerB)</button>
+        <button @click="emitB">2. $emit('demo-b')（多点几次）</button>
+      </div>
+      <p v-for="(log, i) in logsB" :key="i">{{ log }}</p>
+    </div>
+
+    <div class="card">
+      <h3>实验三：直接观察内部结构（控制台）</h3>
+      <button @click="inspect">注册一个 $once，打印 vm._events['demo-c']</button>
+      <p style="color:#888">展开数组可看到元素是包装函数 on，且 <code>on.fn</code> === 原始 handler</p>
+    </div>
+  </div>
+
+  <script src="../dist/vue.js"></script>
+  <script>
+  new Vue({
+    el: '#app',
+    data: {
+      countA: 0,
+      countB: 0,
+      logsA: [],
+      logsB: []
+    },
+    created() {
+      // 实验一
+      this.handlerA = () => {
+        this._regA = false
+        this.countA++
+        this.logsA.push('handlerA 被执行了（说明未提前取消，$once 正常触发）')
+      }
+      // 实验二
+      this.handlerB = () => {
+        this._regB = false
+        this.countB++
+        this.logsB.push('handlerB 执行 @' + Date.now())
+      }
+    },
+    methods: {
+      logA(msg) { this.logsA.push(msg) },
+
+      registerA() {
+        if (this._regA) return // 防止重复注册干扰验证
+        this._regA = true
+        this.$once('demo-a', this.handlerA)
+        this.logsA.push('已 $once("demo-a", handlerA)，_events 中实际是包装函数 on')
+      },
+      offA() {
+        this._regA = false
+        this.$off('demo-a', this.handlerA) // cb.fn === fn 命中，移除 on
+        this.logsA.push('已 $off("demo-a", handlerA)：靠 on.fn === handlerA 匹配成功')
+      },
+      emitA() {
+        this.$emit('demo-a')
+        this.logsA.push('$emit("demo-a") 完成，countA = ' + this.countA +
+          (this.countA === 0 ? ' ✅ 监听已被提前取消' : ' ❌'))
+      },
+
+      registerB() {
+        if (this._regB) return
+        this._regB = true
+        this.$once('demo-b', this.handlerB)
+        this.logsB.push('已 $once("demo-b", handlerB)')
+      },
+      emitB() {
+        this.$emit('demo-b')
+      },
+
+      inspect() {
+        const handlerC = function () { console.log('demo-c handler') }
+        this.$once('demo-c', handlerC)
+        const cbs = this._events['demo-c']
+        console.group('%c[实验三] $once 内部结构', 'color:#4a90d9')
+        console.log('_events["demo-c"] =', cbs)
+        console.log('数组元素（包装函数 on）=', cbs[0])
+        console.log('on === handlerC ?', cbs[0] === handlerC, '（false：注册的不是原函数）')
+        console.log('on.fn === handlerC ?', cbs[0].fn === handlerC, '（true：第 77 行 on.fn = fn）')
+        console.log('$off 源码匹配：cb === fn || cb.fn === fn')
+        console.groupEnd()
+      }
+    }
+  })
+  </script>
+</body>
+</html>
