@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>31 子组件调用父组件函数</title>
+  <style>
+    body{font-family:sans-serif;padding:24px}
+    .card{border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;max-width:620px}
+    .sub{border:1px dashed #4a90d9;border-radius:6px;padding:10px;margin-top:8px;background:#f4f9ff}
+    button{margin:3px}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3>父组件日志：{{ logs.length }} 条（同时看控制台）</h3>
+    <p v-for="(log, i) in logs" :key="i" style="margin:2px;color:#555">{{ log }}</p>
+
+    <!-- ① $emit：标准方式，子组件只发事件，不持有父函数 -->
+    <div class="card">
+      <h3>① $emit 自定义事件（推荐，解耦）</h3>
+      <emit-child @say-hello="onSayHello" @add="onAdd"></emit-child>
+    </div>
+
+    <!-- ② props 传函数：回调式 -->
+    <div class="card">
+      <h3>② props 传递函数（回调式）</h3>
+      <prop-child :callback="onSayHello"></prop-child>
+    </div>
+
+    <!-- ③ $parent：直接拿父实例（紧耦合，不推荐） -->
+    <div class="card">
+      <h3>③ this.$parent.xxx() 直接调用（紧耦合）</h3>
+      <parent-child></parent-child>
+    </div>
+
+    <!-- ④ .sync：本质是 $emit('update:xxx')，顺带更新父数据 -->
+    <div class="card">
+      <h3>④ .sync 更新父级数据（title = {{ title }}）</h3>
+      <sync-child :title.sync="title"></sync-child>
+    </div>
+  </div>
+
+  <script src="../dist/vue.js"></script>
+  <script>
+  // ① 子组件只负责 $emit，不知道父组件具体做什么
+  Vue.component('emit-child', {
+    template:
+      '<div class="sub">① emit-child<br/>' +
+      '<button @click="$emit(\'say-hello\', \'来自 $emit\')">$emit("say-hello")</button>' +
+      '<button @click="$emit(\'add\', 5)">$emit("add", 5) 带参数</button></div>'
+  })
+
+  // ② 父函数作为 prop 传入，子组件直接调用
+  Vue.component('prop-child', {
+    props: { callback: { type: Function, required: true } },
+    template:
+      '<div class="sub">② prop-child' +
+      '<button @click="callback(\'来自 props 函数\')">调用 callback prop</button></div>'
+  })
+
+  // ③ 直接通过实例树访问（$parent/$root）
+  Vue.component('parent-child', {
+    template:
+      '<div class="sub">③ parent-child' +
+      '<button @click="callParent">this.$parent.onSayHello(...)</button></div>',
+    methods: {
+      callParent() {
+        // 能调到，但子组件强依赖父组件必须存在该方法
+        this.$parent.onSayHello('来自 $parent')
+      }
+    }
+  })
+
+  // ④ .sync 语法糖：:title + @update:title
+  Vue.component('sync-child', {
+    props: { title: String },
+    template:
+      '<div class="sub">④ sync-child，收到 title={{ title }} ' +
+      '<button @click="$emit(\'update:title\', \'被子组件修改 @\'+Date.now())">update:title</button></div>'
+  })
+
+  new Vue({
+    el: '#app',
+    data: {
+      logs: [],
+      title: '父组件初始标题'
+    },
+    methods: {
+      onSayHello(from) {
+        const msg = '父组件 onSayHello 被调用：' + from
+        console.log('[parent]', msg)
+        this.logs.unshift(msg)
+      },
+      onAdd(n) {
+        const msg = '父组件 onAdd 被调用，参数 = ' + n
+        console.log('[parent]', msg)
+        this.logs.unshift(msg)
+      }
+    }
+  })
+  </script>
+</body>
+</html>
