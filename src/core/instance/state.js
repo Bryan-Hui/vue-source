@@ -316,15 +316,30 @@ function createWatcher(
   return vm.$watch(expOrFn, handler, options)
 }
 
+// 往 Vue.prototype 上挂载状态相关的公开实例 API：
+//   $data / $props（只读访问器）、$set / $delete（响应式增删）、$watch（侦听）
+// 调用时机：src/core/instance/index.js 中 stateMixin(Vue)，框架初始化阶段只执行一次。
+// 注意：形参 Vue 是构造函数本身，但挂在 prototype 上的方法被实例调用时，
+//       方法体内的 this 指向调用它的组件实例 vm，而不是 Vue 构造函数。
 export function stateMixin(Vue: Class<Component>) {
   // flow somehow has problems with directly declared definition object
   // when using Object.defineProperty, so we have to procedurally build up
   // the object here.
+  // Flow 对直接用对象字面量作为 defineProperty 描述符的类型推断支持不好，
+  // 因此先创建空对象，再逐个挂 get/set。
+
+  // $data 描述符：getter 返回当前实例内部真正存放数据的 _data
   const dataDef = {}
+  // getter 在“属性被访问时”才执行，this 是触发访问的那个实例 vm
+  // （原型方法的 this 跟随调用者）。访问器在 prototype 上只存一份，
+  // 但每个 vm.$data 都返回各自的 vm._data，实例间数据互不共享
   dataDef.get = function () { return this._data }
+
+  // $props 描述符：getter 返回当前实例内部存放 props 的 _props
   const propsDef = {}
   propsDef.get = function () { return this._props }
   if (process.env.NODE_ENV !== 'production') {
+    // 开发环境给 $data 加 setter：并非真的允许整体替换，只用于拦截误用并警告
     dataDef.set = function () {
       warn(
         'Avoid replacing instance root $data. ' +
@@ -332,28 +347,48 @@ export function stateMixin(Vue: Class<Component>) {
         this
       )
     }
+    // props 由父组件下发，子组件只读；直接整体赋值时警告
+    // （initProps 中 defineReactive 的 customSetter 还会拦截单个 prop 的修改）
     propsDef.set = function () {
       warn(`$props is readonly.`, this)
     }
   }
+  // 在原型上定义“存取描述符”，故意只传 get（开发环境另有 warn setter）：
+  //   enumerable   缺省 false → 不可枚举，不出现在 Object.keys(vm)/for...in/JSON.stringify 中，
+  //                              不污染对实例属性的遍历
+  //   configurable 缺省 false → 不可 delete、不可再次 defineProperty 覆盖，锁定公开 API
+  //   生产环境无 set          → 只读，直接赋值在严格模式下抛 TypeError
+  // 对比文件顶部 sharedPropertyDefinition（enumerable/configurable 显式为 true，
+  // 用于把用户 data/props 的单个 key 代理到 vm）：公开 API 要隐藏并锁定，用户属性要可枚举
   Object.defineProperty(Vue.prototype, '$data', dataDef)
   Object.defineProperty(Vue.prototype, '$props', propsDef)
 
+  // 直接复用 observer/index.js 的 set/del，使实例可调 this.$set / this.$delete：
+  // 解决 Object.defineProperty 检测不到“新增/删除属性”以及数组索引直接赋值的问题
   Vue.prototype.$set = set
   Vue.prototype.$delete = del
 
+  // 实例方法 $watch：侦听表达式（字符串路径或函数 getter），值变化时执行回调，
+  // 返回一个“取消侦听”函数（调用后从所有相关 dep 中移除该 watcher）
   Vue.prototype.$watch = function (
-    expOrFn: string | Function,
-    cb: any,
-    options?: Object
+    expOrFn: string | Function, // 侦听目标：字符串路径 'a.b' 或返回派生值的函数
+    cb: any,                    // 回调函数，或 { handler, deep, immediate } 配置对象
+    options?: Object            // { deep, immediate, sync, ... }
   ): Function {
-    const vm: Component = this
+    const vm: Component = this  // 这里的 this 是调用 $watch 的组件实例，不是构造函数
+    // cb 写成对象形式时（this.$watch('a', { handler(){}, deep: true })），
+    // 交给 createWatcher 规范化出 handler 和 options，再回到 $watch 主流程
     if (isPlainObject(cb)) {
       return createWatcher(vm, expOrFn, cb, options)
     }
     options = options || {}
+    // 标记为 user watcher：回调由用户提供，执行时内部会做 try/catch 错误处理，
+    // 区别于渲染 watcher、computed watcher 等框架内部 watcher
     options.user = true
+    // 创建 watcher：构造函数内会先求值一次 expOrFn 并完成依赖收集
     const watcher = new Watcher(vm, expOrFn, cb, options)
+    // immediate: true 时创建后立即用当前值执行一次回调（oldValue 视为 undefined），
+    // 对应 watch 选项里的 immediate
     if (options.immediate) {
       try {
         cb.call(vm, watcher.value)
@@ -361,6 +396,7 @@ export function stateMixin(Vue: Class<Component>) {
         handleError(error, vm, `callback for immediate watcher "${watcher.expression}"`)
       }
     }
+    // 返回取消函数：调用后 watcher.teardown() 从各 dep 的订阅者中移除自己，停止侦听
     return function unwatchFn() {
       watcher.teardown()
     }
