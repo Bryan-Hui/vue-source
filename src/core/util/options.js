@@ -104,7 +104,7 @@ export function mergeDataOrFn(
     return function mergedInstanceDataFn() {
       // instance merge
       const instanceData = typeof childVal === 'function'
-        ? childVal.call(vm, vm)
+        ? childVal.call(vm, vm) // parentVal is empty here 
         : childVal
       const defaultData = typeof parentVal === 'function'
         ? parentVal.call(vm, vm)
